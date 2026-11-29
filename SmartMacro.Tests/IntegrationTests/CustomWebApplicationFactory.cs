@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -35,6 +36,17 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
             if (dbContextDescriptor != null)
             {
                 services.Remove(dbContextDescriptor);
+            }
+
+            // EF Core 9/10 registers IDbContextOptionsConfiguration<TContext> in addition to DbContextOptions<TContext>.
+            // Remove it so the SQL Server provider configured in Program.cs does not conflict with SQLite in tests.
+            var dbContextConfigDescriptors = services
+                .Where(d => d.ServiceType == typeof(IDbContextOptionsConfiguration<SmartMacroDbContext>))
+                .ToList();
+
+            foreach (var descriptor in dbContextConfigDescriptors)
+            {
+                services.Remove(descriptor);
             }
 
             var dbConnectionDescriptor = services.SingleOrDefault(
