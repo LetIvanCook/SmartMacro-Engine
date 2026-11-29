@@ -1,13 +1,13 @@
 ---
-last_run: 2026-11-26T20:20:00+07:00
-last_commit: bebc364
+last_run: 2026-11-29T19:19:00+07:00
+last_commit: d66d466
 run_type: incremental
 health: YELLOW
 ---
 # Trạng thái dự án: SmartMacro Engine
 
 ## 1. Tóm tắt trong 5 dòng
-SmartMacro Engine là hệ thống tối ưu hóa dinh dưỡng tự động dựa trên ràng buộc (Linear Programming với Google OR-Tools GLOP Solver), gồm Backend API (.NET 8 / EF Core 8 / SQL Server), module AI Competitor Research (Playwright + Claude API) và Frontend React 19 + TypeScript (`SmartMacro.Web`) [ĐÃ XÁC MINH: `README.md:1-36`, `SmartMacro.Api/Program.cs:132-162`, `SmartMacro.Web/package.json:1-39`].
+SmartMacro Engine là hệ thống tối ưu hóa dinh dưỡng tự động dựa trên ràng buộc (Linear Programming với Google OR-Tools GLOP Solver), gồm Backend API (.NET 10 LTS / EF Core 10 / SQL Server), module AI Competitor Research (Playwright + Claude API) và Frontend React 19 + TypeScript (`SmartMacro.Web`) [ĐÃ XÁC MINH: `README.md:1-36`, `SmartMacro.Api/SmartMacro.Api.csproj:4`, `SmartMacro.Web/package.json:1-39`].
 Dự án đã hoàn tất Phase 4 (Integration & Hardening - release `v1.0.0` trên `main` ngày 2026-08-21, kèm giải quyết 4 backlog issues `#6`, `#7`, `#8`, `#9` trên `develop`), hoàn thành Sprint 1 Frontend (Auth Flow), và vừa phát triển xong tính năng AI Competitor Research tự động theo lịch trên nhánh `feature/scheduled-competitor-research` [ĐÃ XÁC MINH: `audit_report_v3.md:1-95`, commits `a2bfc8b`, `9e2b8b6`, `d23b1ec`].
 Sức khỏe hiện tại đạt mức **YELLOW**: toàn bộ lệnh build, lint, typecheck và 201/201 unit/integration tests đều PASS tuyệt đối với 0 lỗi/0 cảnh báo [ĐÃ XÁC MINH: `dotnet build`, `dotnet test`, `npm run lint`].
 Tuy nhiên, hệ thống đang tồn tại lỗ hổng bảo mật mức HIGH trong cả gói npm của `SmartMacro.Web` (5 gói: `axios`, `vite`, `zod`, `follow-redirects`, `source-map-js`) lẫn gói NuGet bắc cầu (transitive) của `.NET` (`System.Formats.Asn1` 5.0.0 ở `SmartMacro.Api`), cùng với 5 file tạo báo cáo PDF chưa được theo dõi (untracked) trong working tree [ĐÃ XÁC MINH: `npm audit`, `dotnet list package --vulnerable --include-transitive`, `git status`].
@@ -95,14 +95,14 @@ Việc quan trọng nhất cần làm ngay là vá các lỗ hổng dependency m
 ## 7. Bối cảnh để quay lại làm việc
 
 ### Cách chạy dự án & Lệnh thường dùng
-- **Backend API (.NET 8)**:
+- **Backend API (.NET 10)**:
   - Restore & Build: `dotnet build SmartMacroEngine.slnx --configuration Release`
-  - Chạy toàn bộ 201 Unit & Integration Tests: `dotnet test SmartMacroEngine.slnx`
+  - Chạy toàn bộ 205 Unit & Integration Tests: `dotnet test SmartMacroEngine.slnx`
   - Cập nhật Database (SQL Server): `dotnet tool run dotnet-ef database update --project SmartMacro.Api --startup-project SmartMacro.Api`
   - Cấu hình API Key cho AI Research (Local User Secrets):
     `dotnet user-secrets set "Anthropic:ApiKey" "<your-api-key>" --project SmartMacro.Api`
   - Cài đặt trình duyệt Chromium cho Playwright (Local):
-    `pwsh SmartMacro.Api/bin/Debug/net8.0/playwright.ps1 install chromium`
+    `pwsh SmartMacro.Api/bin/Debug/net10.0/playwright.ps1 install chromium`
   - Chạy API: `dotnet run --project SmartMacro.Api` (Swagger UI tại `/swagger` khi chạy môi trường `Development`).
 - **Frontend (`SmartMacro.Web`)**:
   - Chuyển vào thư mục: `cd SmartMacro.Web`
@@ -126,3 +126,4 @@ Việc quan trọng nhất cần làm ngay là vá các lỗ hổng dependency m
 - **Cập nhật P0-00 (`feature/p0-00-sync-state`)**: Nâng `AutoMapper` từ `15.1.1` lên `15.1.4` trong `SmartMacro.Api.csproj` (xử lý dứt điểm cảnh báo `NU1903`, đạt `0 Warning(s)` khi build), bổ sung `AGENTS.md` và `audit_report.md` vào repo, đồng thời đồng bộ lại `PROJECT_STATUS.md` và `HISTORY.md`.
 - **Cập nhật P0-01 (`feature/p0-01-cleanup-config`)**: Dọn cấu hình nhạy cảm theo quy tắc tối thiểu của dự án: thay mật khẩu/JWT cố định trong `.env.example` và `docker-compose.yml` bằng placeholder và cú pháp bắt buộc `${VAR:?message}`; gỡ theo dõi `SmartMacro.Api/appsettings.Development.json` khỏi Git (`git rm --cached`) và tạo `appsettings.Development.example.json`; bỏ hardcode tên model mặc định trong `AnthropicOptions.cs` để lấy hoàn toàn từ `appsettings.json` / biến môi trường `Anthropic__Model`, bổ sung xử lý lỗi rõ ràng (`502 Bad Gateway` - `"AI Model Unavailable"`) khi model không tồn tại hoặc bị gỡ kèm unit/integration tests (`205/205` tests pass), và cập nhật hướng dẫn `.env` / `dotnet user-secrets` trong `README.md`.
 - **Cập nhật S0-02 (`feature/s0-02-frontend-ci`)**: Đưa quy tắc báo cáo kết thúc phiên (`AGENTS.md` mục 12 + `docs/walkthroughs/_TEMPLATE.md`) và quy tắc cấu hình test không phụ thuộc file bị gitignore (`AGENTS.md` mục 7) vào Git; thêm job `Frontend` chạy độc lập (`npm ci`, `npm run lint`, `npx tsc -b --noEmit`, `npm run build` trên Node 22 LTS) vào `.github/workflows/dotnet-ci.yml`; đồng bộ tên model gợi ý `claude-sonnet-5-5` trong `.env.example`, `SmartMacro.Api/appsettings.json` và `README.md` (kèm ghi chú xác nhận trên tài liệu Anthropic), chuyển `docker-compose.yml` sang `${ANTHROPIC_MODEL:-}` không fallback cố định; đồng thời ghi nhận mục tồn đồng bộ 7 test `AddSingleton<IOptions<ResearchOptions>>` trong `ResearchIntegrationTests.cs`.
+- **Cập nhật UPG-01 (`feature/upg-01-dotnet10`)**: Nâng cấp toàn bộ Backend & Test lên **.NET 10 LTS** (`net10.0`, EF Core & ASP.NET Core `10.0.15`, `dotnet-ef 10.0.15`, `Swashbuckle.AspNetCore 10.3.1` với `Microsoft.OpenApi` v2, `System.IdentityModel.Tokens.Jwt 8.23.0`, `Azure.Identity 1.21.0`, `Microsoft.Identity.Client 4.92.0`), gỡ 3 gói inbox bị cảnh báo `NU1510` trên .NET 10, đổi `KnownNetworks` -> `KnownIPNetworks` tại `Program.cs`, cập nhật `CustomWebApplicationFactory` gỡ `IDbContextOptionsConfiguration<SmartMacroDbContext>` cho EF Core 10, nâng `Dockerfile` sang `sdk:10.0` / `aspnet:10.0` và CI `.github/workflows/dotnet-ci.yml` sang `DOTNET_VERSION: '10.0.x'` (giữ nguyên tên job `Build & Test (.NET 8)` do là required check). Kết quả kiểm tra: `dotnet build` đạt `0 Warning(s), 0 Error(s)`, `0` NuGet vulnerable packages, `dotnet-ef migrations has-pending-model-changes` sạch, `205/205` tests pass, Swagger UI (`/swagger/v1/swagger.json` & `/swagger/index.html`) trả HTTP 200 kèm `Bearer` scheme, và Frontend pass `lint`/`tsc`/`build`.

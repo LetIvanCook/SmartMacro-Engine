@@ -1,7 +1,7 @@
 # SmartMacro Engine — Constraint-Based Nutritional Optimization API
 
-![.NET](https://img.shields.io/badge/.NET-8.0-512BD4?logo=dotnet&logoColor=white)
-![C#](https://img.shields.io/badge/C%23-12-239120?logo=csharp&logoColor=white)
+![.NET](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet&logoColor=white)
+![C#](https://img.shields.io/badge/C%23-14-239120?logo=csharp&logoColor=white)
 ![SQL Server](https://img.shields.io/badge/SQL_Server-CC2927?logo=microsoftsqlserver&logoColor=white)
 ![Google OR-Tools](https://img.shields.io/badge/Google_OR--Tools-GLOP_Solver-4285F4?logo=google&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
@@ -24,22 +24,22 @@
 
 | Layer | Technology |
 |---|---|
-| **Framework** | .NET 8 / C# Web API |
-| **Database ORM** | Entity Framework Core 8 (Code-First Migrations) |
+| **Framework** | .NET 10 / C# Web API |
+| **Database ORM** | Entity Framework Core 10 (Code-First Migrations) |
 | **Database Engine** | SQL Server (via SQL Server Express / SSMS) |
 | **Security** | JWT (JSON Web Tokens) & BCrypt Password Hashing |
 | **Algorithm Engine** | Google.OrTools — GLOP Linear Solver |
 | **Object Mapping** | AutoMapper |
 | **API Documentation** | Swashbuckle (Swagger UI) |
 | **Testing** | xUnit, Moq, FluentAssertions, Coverlet (Code Coverage) |
-| **CI/CD** | GitHub Actions (.NET 8 Build → Test → Coverage Report) |
+| **CI/CD** | GitHub Actions (.NET 10 Build → Test → Coverage Report) |
 
 ---
 
 ## 🚀 Getting Started (Setup cho Dev mới)
 
 ### Yêu cầu
-- .NET 8 SDK
+- .NET 10 SDK
 - SQL Server Express (hoặc bất kỳ SQL Server instance nào)
 - `dotnet-ef` tool (đã có trong `dotnet-tools.json` — tự động restore)
 
@@ -95,7 +95,7 @@ graph TD
         end
 
         subgraph Data["Data Access Layer"]
-            DbCtx["SmartMacroDbContext<br/><i>EF Core 8 · Fluent API</i>"]
+            DbCtx["SmartMacroDbContext<br/><i>EF Core 10 · Fluent API</i>"]
         end
     end
 
@@ -182,7 +182,7 @@ SmartMacro-Engine/
 
 ### Yêu Cầu Hệ Thống
 
-- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) (v8.0+)
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) (v10.0+)
 - [SQL Server](https://www.microsoft.com/en-us/sql-server/sql-server-downloads) (Express hoặc Developer Edition)
 - Git
 
@@ -358,9 +358,9 @@ Dự án áp dụng quy trình GitFlow đơn giản hóa:
 Khi kích hoạt tính năng **AI Competitor Research** ở môi trường Local/Development, cần cài đặt browser Chromium cho Playwright:
 
 ```powershell
-pwsh SmartMacro.Api/bin/Debug/net8.0/playwright.ps1 install chromium
+pwsh SmartMacro.Api/bin/Debug/net10.0/playwright.ps1 install chromium
 # Hoặc trên PowerShell 5.1 (Windows PowerShell):
-powershell -File SmartMacro.Api/bin/Debug/net8.0/playwright.ps1 install chromium
+powershell -File SmartMacro.Api/bin/Debug/net10.0/playwright.ps1 install chromium
 ```
 
 > **Lưu ý:**

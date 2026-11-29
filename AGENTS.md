@@ -12,7 +12,7 @@ Chủ dự án phải hiểu và bảo vệ được từng quyết định, nê
 
 ## 2. Stack
 
-- Backend: .NET 8, EF Core 8, SQL Server, Google OR-Tools (GLOP), JWT + Refresh Token
+- Backend: .NET 10, EF Core 10, SQL Server, Google OR-Tools (GLOP), JWT + Refresh Token
 - AI module: Playwright + Anthropic Claude API (module phụ, mặc định tắt)
 - Frontend: React 19 + TypeScript + Vite (`SmartMacro.Web`), Zustand, Axios, oxlint
 - Test: xUnit (`SmartMacro.Tests`)
