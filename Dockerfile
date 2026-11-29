@@ -1,5 +1,5 @@
 # ── Stage 1: Build & Publish ─────────────────────────────────────
-FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
 # Copy csproj and restore dependencies for layer caching
@@ -12,7 +12,7 @@ WORKDIR "/src/SmartMacro.Api"
 RUN dotnet publish "SmartMacro.Api.csproj" -c Release -o /app/publish --no-restore /p:UseAppHost=false
 
 # ── Stage 2: Runtime Image (Hardened, Minimal, Non-Root, glibc-compatible) ──
-FROM mcr.microsoft.com/dotnet/aspnet:8.0-bookworm-slim AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
 
 # Install wget for healthcheck and clean apt caches to keep image minimal
@@ -24,12 +24,9 @@ RUN apt-get update && \
 RUN groupadd -r appgroup && useradd -r -g appgroup -d /app appuser && \
     mkdir -p /app/logs /app/dp-keys && chown -R appuser:appgroup /app
 
-# Security note: perl-base and ncurses-base/ncurses-bin are Essential packages
-# in Debian bookworm-slim. Purging Essential packages risks breaking the system
-# package manager during subsequent build layers and is not safe to force.
-# Neither library has any code path called by this application or the .NET runtime.
-# All related CVEs have no HTTP attack vector in this deployment model.
-# Risk accepted — documented in GitHub Issues #6, #7, #8 and Trivy scan report.
+# Security note: mcr.microsoft.com/dotnet/aspnet:10.0 uses Ubuntu 24.04 (Noble, glibc-compatible
+# with Google.OrTools native binaries). Essential base OS packages are kept intact so apt
+# remains healthy; Trivy image scans in CI continue monitoring CRITICAL/HIGH CVEs.
 
 # Copy published application from build stage
 COPY --from=build --chown=appuser:appgroup /app/publish .
