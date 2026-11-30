@@ -116,6 +116,7 @@ builder.Services.AddScoped<IFoodService, FoodService>();
 builder.Services.AddScoped<IFoodCategoryService, FoodCategoryService>();
 builder.Services.AddScoped<IInventoryService, InventoryService>();
 builder.Services.AddScoped<IDailyTargetService, DailyTargetService>();
+builder.Services.AddScoped<IMealLogService, MealLogService>();
 builder.Services.AddHttpClient<IClaudeService, ClaudeService>((serviceProvider, client) =>
 {
     var options = serviceProvider.GetRequiredService<IOptions<AnthropicOptions>>().Value;
