@@ -3,6 +3,7 @@ import { useAuth } from "../hooks/useAuth";
 import { macroApi } from "../api/macro.api";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
+import { MealLogPanel } from "../components/meals/MealLogPanel";
 import type {
   DailyTargetResponseDto,
   FoodResponseDto,
@@ -23,9 +24,10 @@ import {
   Target,
   Trash2,
   UserCheck,
+  Utensils,
 } from "lucide-react";
 
-type ActiveTab = "dashboard" | "inventory" | "optimizer";
+type ActiveTab = "dashboard" | "meals" | "inventory" | "optimizer";
 
 // Danh sách 5 món ăn mẫu quen thuộc dùng cho nút "Nạp dữ liệu mẫu (Demo Seed)"
 const DEMO_FOODS_SEED = [
@@ -506,8 +508,8 @@ export default function DashboardPlaceholderPage() {
 
       {/* Nội dung chính */}
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
-        {/* Thanh chuyển đổi 3 màn hình cốt lõi */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-6 bg-slate-900/90 p-1.5 rounded-xl border border-slate-800">
+        {/* Thanh chuyển đổi 4 màn hình cốt lõi */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 mb-6 bg-slate-900/90 p-1.5 rounded-xl border border-slate-800">
           <button
             type="button"
             onClick={() => setActiveTab("dashboard")}
@@ -523,6 +525,19 @@ export default function DashboardPlaceholderPage() {
 
           <button
             type="button"
+            onClick={() => setActiveTab("meals")}
+            className={`flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
+              activeTab === "meals"
+                ? "bg-emerald-600 text-white shadow"
+                : "text-slate-400 hover:text-white hover:bg-slate-800/60"
+            }`}
+          >
+            <Utensils className="h-4 w-4" />
+            <span>2. Nhật ký bữa ăn</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setActiveTab("inventory")}
             className={`flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
               activeTab === "inventory"
@@ -531,7 +546,7 @@ export default function DashboardPlaceholderPage() {
             }`}
           >
             <Refrigerator className="h-4 w-4" />
-            <span>2. Thực phẩm &amp; Kho tủ lạnh ({inventory.length})</span>
+            <span>3. Kho tủ lạnh ({inventory.length})</span>
           </button>
 
           <button
@@ -544,7 +559,7 @@ export default function DashboardPlaceholderPage() {
             }`}
           >
             <Calculator className="h-4 w-4" />
-            <span>3. Gợi ý Thực đơn Tối ưu</span>
+            <span>4. Gợi ý Thực đơn Tối ưu</span>
           </button>
         </div>
 
@@ -1207,6 +1222,8 @@ export default function DashboardPlaceholderPage() {
                 )}
               </div>
             )}
+            {activeTab === "meals" && <MealLogPanel />}
+
           </>
         )}
       </main>

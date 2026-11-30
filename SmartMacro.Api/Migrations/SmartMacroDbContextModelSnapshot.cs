@@ -17,7 +17,7 @@ namespace SmartMacro.Api.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.10")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -345,6 +345,11 @@ namespace SmartMacro.Api.Migrations
                         .HasColumnType("varchar(20)")
                         .HasColumnName("meal_slot");
 
+                    b.Property<string>("Note")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("note");
+
                     b.Property<decimal>("ProteinGSnapshot")
                         .HasColumnType("decimal(6, 2)")
                         .HasColumnName("protein_g_snapshot");
@@ -360,6 +365,8 @@ namespace SmartMacro.Api.Migrations
                     b.HasIndex("InventoryId");
 
                     b.HasIndex(new[] { "UserId", "LogDate" }, "IX_meallog_user_date");
+
+                    b.HasIndex(new[] { "UserId", "LogDate", "MealSlot" }, "IX_meallog_user_date_slot");
 
                     b.ToTable("meal_logs", (string)null);
                 });
