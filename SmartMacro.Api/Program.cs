@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
+using SmartMacro.Api.Configuration;
 using SmartMacro.Api.Engines;
 using SmartMacro.Api.Interfaces;
 using SmartMacro.Api.Models;
@@ -20,18 +21,26 @@ using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Host.UseSerilog((context, services, configuration) => configuration
-    .ReadFrom.Configuration(context.Configuration)
-    .ReadFrom.Services(services)
-    .Enrich.FromLogContext()
-    .Enrich.WithMachineName()
-    .Enrich.WithEnvironmentName()
-    .Enrich.WithProperty("Application", "SmartMacroEngine")
-    .WriteTo.Console(new Serilog.Formatting.Json.JsonFormatter())
-    .WriteTo.File(
-        path: "logs/smartmacro-.log",
-        rollingInterval: RollingInterval.Day,
-        retainedFileCountLimit: 14));
+builder.Host.UseSerilog((context, services, configuration) =>
+{
+    configuration
+        .ReadFrom.Configuration(context.Configuration)
+        .ReadFrom.Services(services)
+        .Enrich.FromLogContext()
+        .Enrich.WithMachineName()
+        .Enrich.WithEnvironmentName()
+        .Enrich.WithProperty("Application", "SmartMacroEngine")
+        .WriteTo.Console(new Serilog.Formatting.Json.JsonFormatter());
+
+    // File log tương đối chỉ bật qua cấu hình FileLogging:Enabled (tắt ở Production/Azure).
+    if (StartupSettings.IsFileLoggingEnabled(context.Configuration))
+    {
+        configuration.WriteTo.File(
+            path: "logs/smartmacro-.log",
+            rollingInterval: RollingInterval.Day,
+            retainedFileCountLimit: 14);
+    }
+});
 
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
@@ -41,7 +50,9 @@ builder.Services.AddControllers()
 
 // ── DbContext & AutoMapper ──────────────────────────────────────
 builder.Services.AddDbContext<SmartMacroDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseSqlServer(
+        builder.Configuration.GetConnectionString("DefaultConnection"),
+        StartupSettings.ConfigureSqlServer));
 builder.Services.AddAutoMapper(cfg => { }, typeof(Program));
 
 // ── Options Configuration ──────────────────────────────────────
@@ -239,32 +250,44 @@ app.MapHealthChecks("/health/ready", new Microsoft.AspNetCore.Diagnostics.Health
     Predicate = check => check.Tags.Contains("ready")
 });
 
-// ── Auto-apply EF Core Migrations on Startup ────────────────────
-using (var scope = app.Services.CreateScope())
-{
-    var db = scope.ServiceProvider.GetRequiredService<SmartMacroDbContext>();
-    if (db.Database.IsSqlServer())
-    {
-        try
-        {
-            db.Database.Migrate();
-        }
-        catch (Exception ex)
-        {
-            var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
-            logger.LogError(ex, "Không thể tự động Migrate Database. Hãy đảm bảo SQL Server đang chạy và ConnectionString hợp lệ.");
-        }
-    }
-}
-
 try
 {
+    // ── Fail-fast: cấu hình bắt buộc (chỉ ở môi trường khác Development) ──
+    StartupConfigurationValidator.EnsureValid(app.Configuration, app.Environment);
+
+    // ── Auto-apply EF Core Migrations (cờ Database:AutoMigrateOnStartup) ──
+    if (StartupSettings.ResolveAutoMigrate(app.Configuration, app.Environment))
+    {
+        using var scope = app.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<SmartMacroDbContext>();
+        if (db.Database.IsSqlServer())
+        {
+            try
+            {
+                db.Database.Migrate();
+            }
+            catch (Exception ex)
+            {
+                var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+                logger.LogError(ex, "Không thể tự động Migrate Database. Hãy đảm bảo SQL Server đang chạy và ConnectionString hợp lệ.");
+
+                // Ngoài Development không chạy tiếp với schema cũ.
+                if (!app.Environment.IsDevelopment())
+                {
+                    throw;
+                }
+            }
+        }
+    }
+
     Log.Information("Starting SmartMacro API host...");
     app.Run();
 }
-catch (Exception ex)
+catch (Exception ex) when (ex is not HostAbortedException)
 {
     Log.Fatal(ex, "Host terminated unexpectedly");
+    // Thoát với mã khác 0 để App Service/Docker nhận biết khởi động thất bại.
+    Environment.ExitCode = 1;
 }
 finally
 {
