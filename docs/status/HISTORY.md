@@ -65,3 +65,9 @@
 - Thêm `.github/workflows/deploy-azure.yml`: `workflow_dispatch`, `concurrency` (`cancel-in-progress: false`), `timeout-minutes: 15` cho `build` và `deploy`, quyền tối thiểu (`id-token: write` chỉ ở job deploy), publish giống `Dockerfile` (framework-dependent, không RID, `UseAppHost=false`), chặn gói rỗng/thiếu `SmartMacro.Api.dll`/thiếu native OR-Tools linux-x64/lẫn `appsettings.Development.json`, `azure/login@v3` (OIDC) + `azure/webapps-deploy@v3`, smoke check `/health` 12 x 15 giây với URL ưu tiên biến Environment `AZURE_WEBAPP_URL`, nếu rỗng mới dùng output `webapp-url` (theo yêu cầu chủ dự án: cấu hình tường minh thắng giá trị suy ra).
 - Thêm `docs/deploy/DEPLOY_WORKFLOW.md` (các bước làm tay trước lần chạy đầu, cách chạy, lỗi thường gặp, quay lại bản trước, kiểm tra tay sau deploy).
 - Xác minh: `actionlint` 1.7.12 `0 errors` (shellcheck không có trên máy nên chưa kiểm script `run:`), `dotnet publish` local ra 623 file / 517 MB, có `runtimes/linux-x64/native/google-ortools-native.so` và `libortools.so.9`; `dotnet build` `0 Warning(s), 0 Error(s)`, `260/260` tests pass; Frontend pass `lint`/`tsc`/`build`. Chưa chạy workflow trên Azure.
+
+
+### 2026-12-06T16:30:00+07:00 | docs/s2-01-survey | S2-01 bước 0
+- Khảo sát chỉ đọc nguồn VTN-FCT 2007 (PDF ngoài repo): trích 526/526 thực phẩm bằng `pdftotext` có sẵn (không cài thêm gì), chuyển tên TCVN3 sang Unicode, so chéo `-layout`/`-raw` khớp 4734/4734 trường, kiểm tra năng lượng, kJ và tổng thành phần.
+- Thêm `docs/data/S2-01_candidate_foods.csv` (114 món, UTF-8 BOM, có trang in và trang PDF, 9 món đánh dấu nghi ngờ) và `docs/walkthroughs/2026-12-06_S2-01-step0.md` (schema, chất lượng trích, đối chiếu demo, phương án món chế biến sẵn kèm 3 mẫu tính có giả định ghi rõ, kế hoạch bước 1, danh sách 15 món để chủ dự án kiểm tra tay).
+- Bản export `foods` của chủ dự án có 377 món USDA, không có "34 món demo"; cần chủ dự án xác nhận. Không đổi code, Models hay migration.
