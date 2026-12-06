@@ -141,18 +141,19 @@ jobs:
           app-name: ${{ env.AZURE_WEBAPP_NAME }}
           package: ${{ env.PUBLISH_DIR }}
 
-      # URL gốc: ưu tiên output webapp-url của azure/webapps-deploy,
-      # dự phòng bằng biến Environment AZURE_WEBAPP_URL (vd. https://<default-domain>).
+      # URL gốc: ưu tiên biến Environment AZURE_WEBAPP_URL (vd. https://<default-domain>)
+      # vì cấu hình tường minh của chủ dự án thắng giá trị suy ra; nếu rỗng mới dùng
+      # output webapp-url của azure/webapps-deploy; cả hai rỗng thì đỏ.
       # Chỉ gọi /health, retry 12 lần x 15 giây (~3 phút) cho khởi động nguội.
       - name: Smoke check /health
         env:
+          CONFIGURED_URL: ${{ vars.AZURE_WEBAPP_URL }}
           DEPLOY_URL: ${{ steps.deploy.outputs.webapp-url }}
-          FALLBACK_URL: ${{ vars.AZURE_WEBAPP_URL }}
         run: |
           set -uo pipefail
-          BASE_URL="${DEPLOY_URL:-$FALLBACK_URL}"
+          BASE_URL="${CONFIGURED_URL:-$DEPLOY_URL}"
           if [ -z "${BASE_URL}" ]; then
-            echo "::error::Không xác định được URL Web App (output webapp-url rỗng và chưa đặt biến AZURE_WEBAPP_URL)."
+            echo "::error::Không xác định được URL Web App (chưa đặt biến AZURE_WEBAPP_URL và output webapp-url rỗng)."
             exit 1
           fi
           case "${BASE_URL}" in

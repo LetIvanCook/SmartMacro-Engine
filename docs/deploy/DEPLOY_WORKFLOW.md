@@ -18,7 +18,7 @@ Căn cứ: `docs/walkthroughs/2026-12-05_D0-01-step0.md` (mục 5), `docs/walkth
 - Mỗi job tối đa 15 phút.
 - Workflow **không chạy test**. Chỉ deploy commit đã có CI (`SmartMacro CI/CD Pipeline`) xanh.
 - Smoke check chỉ gọi `/health` (không chạm DB). Workflow **không** gọi `/health/ready` vì nó đánh thức Azure SQL serverless.
-- URL dùng cho smoke check: ưu tiên output `webapp-url` của `azure/webapps-deploy`; nếu rỗng thì dùng biến Environment `AZURE_WEBAPP_URL` (mục 1c). Không hardcode domain vì Azure có thể cấp default domain dạng có hậu tố ngẫu nhiên và hậu tố vùng.
+- URL dùng cho smoke check: ưu tiên biến Environment `AZURE_WEBAPP_URL` (mục 1c) nếu có đặt, vì cấu hình tường minh của chủ dự án thắng giá trị suy ra; nếu biến rỗng mới dùng output `webapp-url` của `azure/webapps-deploy`; cả hai rỗng thì job đỏ. Không hardcode domain vì Azure có thể cấp default domain dạng có hậu tố ngẫu nhiên và hậu tố vùng.
 
 ## 1. Việc làm tay trước lần chạy đầu
 
@@ -63,7 +63,7 @@ Gán ở phạm vi Web App (không phải cả subscription hay resource group) 
    | `AZURE_TENANT_ID` | App registration → Overview → Directory (tenant) ID |
    | `AZURE_SUBSCRIPTION_ID` | Subscriptions → subscription chứa Web App → Subscription ID |
 
-4. **Environment variables** (tùy chọn nhưng nên đặt) → thêm `AZURE_WEBAPP_URL` = `https://<DEFAULT_DOMAIN>`, trong đó `<DEFAULT_DOMAIN>` lấy ở Web App → **Overview** → **Default domain** (chép nguyên giá trị đầy đủ). Biến này chỉ dùng khi output `webapp-url` của action rỗng. Cùng giá trị này về sau dùng cho `VITE_API_BASE_URL` của Frontend.
+4. **Environment variables** (khuyến nghị đặt) → thêm `AZURE_WEBAPP_URL` = `https://<DEFAULT_DOMAIN>`, trong đó `<DEFAULT_DOMAIN>` lấy ở Web App → **Overview** → **Default domain** (chép nguyên giá trị đầy đủ). Khi đặt, smoke check luôn dùng biến này; chỉ khi để trống workflow mới dùng output `webapp-url` của action (chưa kiểm chứng output này trả đúng default domain). Cùng giá trị này về sau dùng cho `VITE_API_BASE_URL` của Frontend.
 
 ### d. App Settings và migration TRƯỚC lần deploy đầu
 
@@ -88,7 +88,8 @@ Gán ở phạm vi Web App (không phải cả subscription hay resource group) 
 | Bước deploy lỗi `AuthorizationFailed` / `403` | Chưa gán role hoặc gán sai phạm vi | Làm lại mục 1b; role có thể mất vài phút mới có hiệu lực |
 | Bước `Verify downloaded package` đỏ | Artifact rỗng hoặc thiếu `SmartMacro.Api.dll` | Xem log job `build`; chạy lại workflow |
 | Smoke check đỏ (`HTTP 000`, `503`, `500`) | Thiếu hoặc sai App Settings (fail-fast dừng app), app khởi động nguội quá 3 phút, hoặc app không khởi động được trên App Service | Mở **Log stream** (dưới đây); tìm dòng `Cấu hình bắt buộc bị thiếu hoặc không hợp lệ` (chỉ nêu tên khóa); bổ sung App Settings rồi **Restart** Web App, sau đó chạy lại workflow |
-| Smoke check báo `Không xác định được URL Web App` | Output `webapp-url` rỗng và chưa đặt `AZURE_WEBAPP_URL` | Đặt biến ở mục 1c |
+| Smoke check báo `Không xác định được URL Web App` | Chưa đặt `AZURE_WEBAPP_URL` và output `webapp-url` rỗng | Đặt biến ở mục 1c |
+| Smoke check gọi sai domain (dòng `Smoke check: <url>` trong log) | `AZURE_WEBAPP_URL` đặt sai/cũ (biến này thắng output của action) | Sửa biến theo Overview → Default domain, hoặc xóa biến để dùng output `webapp-url` |
 
 **Đọc log bằng Log stream:**
 
