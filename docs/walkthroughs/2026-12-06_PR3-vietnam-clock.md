@@ -2,7 +2,7 @@
 
 - Ngày/giờ: 2026-12-06
 - Nhánh: `fix/utc-vietnam-clock`
-- PR (nếu có): xem commit liên kết PR ở cuối nhánh
+- PR (nếu có): https://github.com/LetIvanCook/SmartMacro-Engine/pull/36
 - Trạng thái: HOÀN THÀNH (chờ CI và chủ dự án duyệt)
 
 ## 1. Mục tiêu của phiên
