@@ -67,7 +67,13 @@
 - Xác minh: `actionlint` 1.7.12 `0 errors` (shellcheck không có trên máy nên chưa kiểm script `run:`), `dotnet publish` local ra 623 file / 517 MB, có `runtimes/linux-x64/native/google-ortools-native.so` và `libortools.so.9`; `dotnet build` `0 Warning(s), 0 Error(s)`, `260/260` tests pass; Frontend pass `lint`/`tsc`/`build`. Chưa chạy workflow trên Azure.
 
 
+
+### 2026-12-06T17:00:00+07:00 | fix/utc-vietnam-clock | PR3
+- Thêm `IAppClock`/`AppClock` (giờ Việt Nam, `App:TimeZoneId`), thay `DateTime.Now/Today` trong 5 service nghiệp vụ, `ValidateLogDate` tính theo ngày Việt Nam, `CreatedAt`/`UpdatedAt` lưu UTC; resolve đồng hồ ngay sau `Build()` để lỗi múi giờ dừng app lúc khởi động.
+- Xác minh: build `0 Warning(s), 0 Error(s)`, `279/279` tests pass, `has-pending-model-changes` sạch; chạy tay Production với `App__TimeZoneId` sai thoát mã `1`, nêu `App:TimeZoneId`. Chưa kiểm chứng tzdata trên App Service Linux. Ghi nhận lỗi client dùng ngày UTC ở `DashboardPlaceholderPage.tsx:82-84` cho S3.
+
 ### 2026-12-06T16:30:00+07:00 | docs/s2-01-survey | S2-01 bước 0
 - Khảo sát chỉ đọc nguồn VTN-FCT 2007 (PDF ngoài repo): trích 526/526 thực phẩm bằng `pdftotext` có sẵn (không cài thêm gì), chuyển tên TCVN3 sang Unicode, so chéo `-layout`/`-raw` khớp 4734/4734 trường, kiểm tra năng lượng, kJ và tổng thành phần.
 - Thêm `docs/data/S2-01_candidate_foods.csv` (114 món, UTF-8 BOM, có trang in và trang PDF, 9 món đánh dấu nghi ngờ) và `docs/walkthroughs/2026-12-06_S2-01-step0.md` (schema, chất lượng trích, đối chiếu demo, phương án món chế biến sẵn kèm 3 mẫu tính có giả định ghi rõ, kế hoạch bước 1, danh sách 15 món để chủ dự án kiểm tra tay).
 - Bản export `foods` của chủ dự án có 377 món USDA, không có "34 món demo"; cần chủ dự án xác nhận. Không đổi code, Models hay migration.
+

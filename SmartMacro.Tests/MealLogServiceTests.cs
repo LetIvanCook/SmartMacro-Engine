@@ -1,3 +1,4 @@
+using SmartMacro.Tests.Helpers;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using SmartMacro.Api.DTOs;
@@ -23,7 +24,7 @@ public class MealLogServiceTests : IDisposable
             .Options;
 
         _db = new SmartMacroDbContext(options);
-        _sut = new MealLogService(_db);
+        _sut = new MealLogService(_db, TestClock.System);
     }
 
     public void Dispose()
@@ -101,7 +102,7 @@ public class MealLogServiceTests : IDisposable
         SeedFood(10, "Ức gà phi lê", 165m, 31m, 0m, 3.6m);
         await _db.SaveChangesAsync();
 
-        var today = DateOnly.FromDateTime(DateTime.Now);
+        var today = TestClock.Today;
         var result = await _sut.CreateMealLogAsync(1, new CreateMealLogRequestDto
         {
             Date = today,
@@ -132,7 +133,7 @@ public class MealLogServiceTests : IDisposable
         var food = SeedFood(10, "Cơm trắng", 130m, 2.7m, 28m, 0.3m);
         await _db.SaveChangesAsync();
 
-        var today = DateOnly.FromDateTime(DateTime.Now);
+        var today = TestClock.Today;
         await _sut.CreateMealLogAsync(1, new CreateMealLogRequestDto
         {
             Date = today,
@@ -201,7 +202,7 @@ public class MealLogServiceTests : IDisposable
         SeedFood(10);
         await _db.SaveChangesAsync();
 
-        var tooFarFuture = DateOnly.FromDateTime(DateTime.Now).AddDays(2);
+        var tooFarFuture = TestClock.Today.AddDays(2);
         var act = () => _sut.CreateMealLogAsync(1, new CreateMealLogRequestDto
         {
             Date = tooFarFuture,
@@ -350,7 +351,7 @@ public class MealLogServiceTests : IDisposable
         SeedFood(10);
         await _db.SaveChangesAsync();
 
-        var today = DateOnly.FromDateTime(DateTime.Now);
+        var today = TestClock.Today;
         await _sut.CreateMealLogAsync(1, new CreateMealLogRequestDto { Date = today, MealSlot = "Breakfast", FoodId = 10, ConsumedGrams = 100m });
         await _sut.CreateMealLogAsync(1, new CreateMealLogRequestDto { Date = today, MealSlot = "Breakfast", FoodId = 10, ConsumedGrams = 50m });
         await _sut.CreateMealLogAsync(1, new CreateMealLogRequestDto { Date = today, MealSlot = "Lunch", FoodId = 10, ConsumedGrams = 200m });
@@ -372,7 +373,7 @@ public class MealLogServiceTests : IDisposable
         SeedUser(1);
         SeedFood(10, "Ức gà", 165m, 31m, 0m, 3.6m);
         SeedFood(11, "Cơm trắng", 130m, 2.7m, 28m, 0.3m);
-        var today = DateOnly.FromDateTime(DateTime.Now);
+        var today = TestClock.Today;
         SeedTarget(1, 1, today, kcal: 2000m, protein: 150m, carbs: 200m, fat: 60m);
         await _db.SaveChangesAsync();
 
@@ -410,7 +411,7 @@ public class MealLogServiceTests : IDisposable
         SeedFood(10, "Ức gà", 165m, 31m, 0m, 3.6m);
         await _db.SaveChangesAsync();
 
-        var today = DateOnly.FromDateTime(DateTime.Now);
+        var today = TestClock.Today;
         await _sut.CreateMealLogAsync(1, new CreateMealLogRequestDto { Date = today, MealSlot = "Snack", FoodId = 10, ConsumedGrams = 100m });
 
         var summary = await _sut.GetDailySummaryAsync(1, today);

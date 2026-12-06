@@ -1,3 +1,4 @@
+using SmartMacro.Tests.Helpers;
 using AutoMapper;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
@@ -30,7 +31,7 @@ public class InventoryServiceTests : IDisposable
         mapperConfig.AssertConfigurationIsValid();
         _mapper = mapperConfig.CreateMapper();
 
-        _sut = new InventoryService(_db, _mapper);
+        _sut = new InventoryService(_db, _mapper, TestClock.System);
     }
 
     public void Dispose()

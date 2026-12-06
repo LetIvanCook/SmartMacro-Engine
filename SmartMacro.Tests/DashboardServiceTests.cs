@@ -1,3 +1,4 @@
+using SmartMacro.Tests.Helpers;
 using AutoMapper;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
@@ -44,7 +45,7 @@ public class DashboardServiceTests : IDisposable
         // ──────────────────────────────────────────────────────────────
         // Tạo System Under Test
         // ──────────────────────────────────────────────────────────────
-        _sut = new DashboardService(_db, _mapper);
+        _sut = new DashboardService(_db, _mapper, TestClock.System);
     }
 
     public void Dispose()
@@ -79,7 +80,7 @@ public class DashboardServiceTests : IDisposable
     public async Task GetUserDashboardAsync_UserExists_ReturnsDashboardDto()
     {
         // Arrange — Seed dữ liệu test
-        var today = DateOnly.FromDateTime(DateTime.Now);
+        var today = TestClock.Today;
         const long userId = 1L;
 
         var user = new User

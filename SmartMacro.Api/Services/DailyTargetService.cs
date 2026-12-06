@@ -9,15 +9,17 @@ namespace SmartMacro.Api.Services;
 /// <summary>
 /// Triển khai CRUD cho DailyTarget (Nhánh A — bảng lịch sử theo ngày).
 /// Logic "target hôm nay" dùng đúng cách Dashboard và Optimization đang dùng:
-///   DateOnly.FromDateTime(DateTime.Now)  +  dt.TargetDate == today
+///   IAppClock.Today (giờ Việt Nam)  +  dt.TargetDate == today
 /// </summary>
 public class DailyTargetService : IDailyTargetService
 {
     private readonly SmartMacroDbContext _db;
+    private readonly IAppClock _clock;
 
-    public DailyTargetService(SmartMacroDbContext db)
+    public DailyTargetService(SmartMacroDbContext db, IAppClock clock)
     {
         _db = db;
+        _clock = clock;
     }
 
     /// <inheritdoc />
@@ -33,9 +35,9 @@ public class DailyTargetService : IDailyTargetService
     /// <inheritdoc />
     public async Task<DailyTargetResponseDto> GetTodayTargetAsync(long userId)
     {
-        // Dùng đúng logic DateOnly.FromDateTime(DateTime.Now), khớp với
+        // Dùng đúng logic IAppClock.Today (giờ Việt Nam), khớp với
         // DashboardService (line 29) và OptimizationService (line 41).
-        var today = DateOnly.FromDateTime(DateTime.Now);
+        var today = _clock.Today;
 
         var target = await _db.DailyTargets
             .Where(dt => dt.UserId == userId && dt.TargetDate == today)
@@ -53,7 +55,7 @@ public class DailyTargetService : IDailyTargetService
     {
         ValidateMacros(request.TargetKcal, request.TargetProteinG, request.TargetCarbsG, request.TargetFatG);
 
-        var targetDate = request.Date ?? DateOnly.FromDateTime(DateTime.Now);
+        var targetDate = request.Date ?? _clock.Today;
 
         // Kiểm tra trùng lặp (UQ_target_user_date)
         var alreadyExists = await _db.DailyTargets
@@ -71,7 +73,7 @@ public class DailyTargetService : IDailyTargetService
             TargetProteinG = request.TargetProteinG,
             TargetCarbsG = request.TargetCarbsG,
             TargetFatG = request.TargetFatG,
-            CreatedAt = DateTime.Now
+            CreatedAt = _clock.UtcNow
         };
 
         _db.DailyTargets.Add(entity);

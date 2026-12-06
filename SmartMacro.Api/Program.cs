@@ -118,6 +118,7 @@ builder.Services.AddSwaggerGen(c =>
 });
 
 // ── Service Layer Registration ──────────────────────────────────
+builder.Services.AddAppClock(builder.Configuration);
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
@@ -254,6 +255,9 @@ try
 {
     // ── Fail-fast: cấu hình bắt buộc (chỉ ở môi trường khác Development) ──
     StartupConfigurationValidator.EnsureValid(app.Configuration, app.Environment);
+
+    // ── Fail-fast: múi giờ (thiếu tzdata trên Linux sẽ dừng app ngay, không đợi request đầu tiên) ──
+    app.Services.GetRequiredService<IAppClock>();
 
     // ── Auto-apply EF Core Migrations (cờ Database:AutoMigrateOnStartup) ──
     if (StartupSettings.ResolveAutoMigrate(app.Configuration, app.Environment))

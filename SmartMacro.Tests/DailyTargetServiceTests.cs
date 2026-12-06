@@ -1,3 +1,4 @@
+using SmartMacro.Tests.Helpers;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using SmartMacro.Api.DTOs;
@@ -23,7 +24,7 @@ public class DailyTargetServiceTests : IDisposable
             .Options;
 
         _db = new SmartMacroDbContext(options);
-        _sut = new DailyTargetService(_db);
+        _sut = new DailyTargetService(_db, TestClock.System);
     }
 
     public void Dispose()
@@ -120,7 +121,7 @@ public class DailyTargetServiceTests : IDisposable
         SeedUser(1);
         await _db.SaveChangesAsync();
 
-        var today = DateOnly.FromDateTime(DateTime.Now);
+        var today = TestClock.Today;
         var request = ValidCreateRequest(date: null);
 
         // Act
@@ -226,8 +227,8 @@ public class DailyTargetServiceTests : IDisposable
     {
         // Arrange
         SeedUser(1);
-        // "Today" theo DateOnly.FromDateTime(DateTime.Now) — cùng cách Dashboard dùng
-        var today = DateOnly.FromDateTime(DateTime.Now);
+        // "Today" theo TestClock.Today — cùng cách Dashboard dùng
+        var today = TestClock.Today;
         SeedTarget(1, 1, today, kcal: 1800m, protein: 130m, carbs: 180m, fat: 60m);
         await _db.SaveChangesAsync();
 
@@ -262,7 +263,7 @@ public class DailyTargetServiceTests : IDisposable
     {
         // Arrange — User 2 has today's target, User 1 does not
         SeedUser(1); SeedUser(2);
-        var today = DateOnly.FromDateTime(DateTime.Now);
+        var today = TestClock.Today;
         SeedTarget(1, 2, today); // User 2's target
         await _db.SaveChangesAsync();
 

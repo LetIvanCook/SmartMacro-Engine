@@ -1,3 +1,4 @@
+using SmartMacro.Tests.Helpers;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -65,7 +66,7 @@ public class InventoryIntegrationTests : IClassFixture<CustomWebApplicationFacto
         {
             FoodId = food.FoodId,
             QuantityGrams = 500,
-            ExpiryDate = DateOnly.FromDateTime(DateTime.Today.AddDays(10))
+            ExpiryDate = TestClock.Today.AddDays(10)
         };
 
         var response = await _client.PostAsJsonAsync("/api/inventory", request);
@@ -132,7 +133,7 @@ public class InventoryIntegrationTests : IClassFixture<CustomWebApplicationFacto
         var updateReq = new UpdateInventoryItemRequestDto
         {
             QuantityGrams = 750,
-            ExpiryDate = DateOnly.FromDateTime(DateTime.Today.AddDays(15))
+            ExpiryDate = TestClock.Today.AddDays(15)
         };
 
         var response = await _client.PutAsJsonAsync($"/api/inventory/{created!.InventoryId}", updateReq);
