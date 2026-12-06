@@ -1,4 +1,8 @@
 using FluentAssertions;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using SmartMacro.Api.Configuration;
+using SmartMacro.Api.Interfaces;
 using SmartMacro.Api.Services;
 using SmartMacro.Tests.Helpers;
 
@@ -44,5 +48,30 @@ public class AppClockTests
     {
         var act = () => At("2026-12-05T17:00:00Z", "Not/AZone");
         act.Should().Throw<InvalidOperationException>().WithMessage("*App:TimeZoneId*");
+    }
+}
+
+public class AppClockRegistrationTests
+{
+    private static ServiceProvider Build(string? timeZoneId)
+    {
+        var values = new Dictionary<string, string?> { ["App:TimeZoneId"] = timeZoneId };
+        var config = new ConfigurationBuilder().AddInMemoryCollection(values).Build();
+        return new ServiceCollection().AddAppClock(config).BuildServiceProvider();
+    }
+
+    [Fact]
+    public void ResolvingClock_WithInvalidTimeZoneId_ThrowsImmediately()
+    {
+        using var sp = Build("Not/AZone");
+        var act = () => sp.GetRequiredService<IAppClock>();
+        act.Should().Throw<InvalidOperationException>().WithMessage("*App:TimeZoneId*");
+    }
+
+    [Fact]
+    public void ResolvingClock_WithDefaultConfig_Succeeds()
+    {
+        using var sp = Build(null);
+        sp.GetRequiredService<IAppClock>().Should().BeOfType<AppClock>();
     }
 }

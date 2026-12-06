@@ -8,7 +8,7 @@ public interface IDailyTargetService
     Task<List<DailyTargetResponseDto>> GetMyTargetsAsync(long userId);
 
     /// <summary>
-    /// Lấy target của hôm nay, dùng đúng logic DateOnly.FromDateTime(DateTime.Now)
+    /// Lấy target của hôm nay, dùng đúng logic IAppClock.Today (giờ Việt Nam)
     /// khớp với DashboardService và OptimizationService.
     /// Throws NotFoundException nếu chưa có target cho hôm nay.
     /// </summary>

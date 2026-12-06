@@ -16,17 +16,19 @@ public class DashboardService : IDashboardService
 {
     private readonly SmartMacroDbContext _db;
     private readonly IMapper _mapper;
+    private readonly IAppClock _clock;
 
-    public DashboardService(SmartMacroDbContext db, IMapper mapper)
+    public DashboardService(SmartMacroDbContext db, IMapper mapper, IAppClock clock)
     {
         _db = db;
+        _clock = clock;
         _mapper = mapper;
     }
 
     /// <inheritdoc />
     public async Task<UserDashboardResponseDto?> GetUserDashboardAsync(long userId)
     {
-        var today = DateOnly.FromDateTime(DateTime.Now);
+        var today = _clock.Today;
 
         // 1. Thông tin cơ bản của User (SELECT 3 cột: user_id, full_name, goal_type)
         var user = await _db.Users

@@ -12,10 +12,12 @@ public class InventoryService : IInventoryService
 {
     private readonly SmartMacroDbContext _db;
     private readonly IMapper _mapper;
+    private readonly IAppClock _clock;
 
-    public InventoryService(SmartMacroDbContext db, IMapper mapper)
+    public InventoryService(SmartMacroDbContext db, IMapper mapper, IAppClock clock)
     {
         _db = db;
+        _clock = clock;
         _mapper = mapper;
     }
 
@@ -36,7 +38,7 @@ public class InventoryService : IInventoryService
         if (!foodExists)
             throw new NotFoundException($"Thực phẩm với ID {request.FoodId} không tồn tại.");
 
-        if (request.ExpiryDate.HasValue && request.ExpiryDate.Value < DateOnly.FromDateTime(DateTime.Today))
+        if (request.ExpiryDate.HasValue && request.ExpiryDate.Value < _clock.Today)
             throw new ArgumentException("Hạn sử dụng không được nằm trong quá khứ.");
 
         // Check for existing item with matching ExpiryDate to merge, respecting unique constraint on (UserId, FoodId, ExpiryDate)
@@ -48,7 +50,7 @@ public class InventoryService : IInventoryService
         if (existingItem != null)
         {
             existingItem.QuantityGrams += request.QuantityGrams;
-            existingItem.UpdatedAt = DateTime.UtcNow;
+            existingItem.UpdatedAt = _clock.UtcNow;
             inventoryIdToReturn = existingItem.InventoryId;
         }
         else
@@ -59,7 +61,7 @@ public class InventoryService : IInventoryService
                 FoodId = request.FoodId,
                 QuantityGrams = request.QuantityGrams,
                 ExpiryDate = request.ExpiryDate,
-                UpdatedAt = DateTime.UtcNow
+                UpdatedAt = _clock.UtcNow
             };
             _db.UserFoodInventories.Add(newItem);
             await _db.SaveChangesAsync(); // Cần save để lấy ID trước khi return
@@ -83,7 +85,7 @@ public class InventoryService : IInventoryService
         if (item == null)
             throw new NotFoundException($"Mục kho với ID {itemId} không tồn tại hoặc không thuộc về người dùng hiện tại.");
 
-        if (request.ExpiryDate.HasValue && request.ExpiryDate.Value < DateOnly.FromDateTime(DateTime.Today))
+        if (request.ExpiryDate.HasValue && request.ExpiryDate.Value < _clock.Today)
             throw new ArgumentException("Hạn sử dụng không được nằm trong quá khứ.");
 
         // Check for conflicts if ExpiryDate is updated
@@ -98,7 +100,7 @@ public class InventoryService : IInventoryService
 
         item.QuantityGrams = request.QuantityGrams;
         item.ExpiryDate = request.ExpiryDate;
-        item.UpdatedAt = DateTime.UtcNow;
+        item.UpdatedAt = _clock.UtcNow;
 
         await _db.SaveChangesAsync();
 

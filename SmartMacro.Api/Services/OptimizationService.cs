@@ -14,13 +14,16 @@ public class OptimizationService : IOptimizationService
     private readonly SmartMacroDbContext _db;
     private readonly IMapper _mapper;
     private readonly IMacroOptimizationEngine _engine;
+    private readonly IAppClock _clock;
 
     public OptimizationService(
         SmartMacroDbContext db, 
         IMapper mapper, 
-        IMacroOptimizationEngine engine)
+        IMacroOptimizationEngine engine,
+        IAppClock clock)
     {
         _db = db;
+        _clock = clock;
         _mapper = mapper;
         _engine = engine;
     }
@@ -38,7 +41,7 @@ public class OptimizationService : IOptimizationService
         }
         else
         {
-            var today = DateOnly.FromDateTime(DateTime.Now);
+            var today = _clock.Today;
             target = await _db.DailyTargets
                 .Where(dt => dt.UserId == userId && dt.TargetDate == today)
                 .ProjectTo<DailyTargetDto>(_mapper.ConfigurationProvider)

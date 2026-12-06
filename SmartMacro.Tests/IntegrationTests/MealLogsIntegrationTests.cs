@@ -1,3 +1,4 @@
+using SmartMacro.Tests.Helpers;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -72,7 +73,7 @@ public class MealLogsIntegrationTests : IClassFixture<CustomWebApplicationFactor
     public async Task FullCrudAndSummaryFlow_ComputesMacrosAndRemainingAccurately()
     {
         var client = await CreateAuthenticatedClientAsync();
-        var today = DateOnly.FromDateTime(DateTime.Now);
+        var today = TestClock.Today;
         var dateStr = today.ToString("yyyy-MM-dd");
 
         var chicken = await CreateFoodAsync(client, "UcGa", 165m, 31m, 0m, 3.6m);
@@ -163,7 +164,7 @@ public class MealLogsIntegrationTests : IClassFixture<CustomWebApplicationFactor
     {
         var userAClient = await CreateAuthenticatedClientAsync();
         var userBClient = await CreateAuthenticatedClientAsync();
-        var today = DateOnly.FromDateTime(DateTime.Now);
+        var today = TestClock.Today;
         var dateStr = today.ToString("yyyy-MM-dd");
 
         var food = await CreateFoodAsync(userAClient, "TrungGa", 155m, 13m, 1.1m, 11m);
@@ -222,7 +223,7 @@ public class MealLogsIntegrationTests : IClassFixture<CustomWebApplicationFactor
         // Date too far in future
         var futureResp = await client.PostAsJsonAsync("/api/meal-logs", new CreateMealLogRequestDto
         {
-            Date = DateOnly.FromDateTime(DateTime.Now).AddDays(5),
+            Date = TestClock.Today.AddDays(5),
             MealSlot = "Lunch",
             FoodId = food.FoodId,
             ConsumedGrams = 100m
