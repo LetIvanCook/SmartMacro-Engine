@@ -1,0 +1,180 @@
+# ============================================================
+# SmartMacro Engine — Deploy API lên Azure App Service (OIDC)
+# ============================================================
+# - Chỉ chạy tay (workflow_dispatch), chọn nhánh/commit khi bấm "Run workflow".
+# - Workflow KHÔNG chạy test: chỉ deploy commit đã có CI xanh (dotnet-ci.yml).
+# - Đăng nhập Azure bằng OIDC (federated credential), không dùng publish profile
+#   hay mật khẩu tĩnh. 3 secret AZURE_CLIENT_ID / AZURE_TENANT_ID /
+#   AZURE_SUBSCRIPTION_ID nằm trong GitHub Environment "production".
+# - Smoke check chỉ gọi /health (liveness, không chạm DB). KHÔNG gọi /health/ready
+#   vì nó mở kết nối SQL và đánh thức Azure SQL serverless.
+# Hướng dẫn chuẩn bị và xử lý lỗi: docs/deploy/DEPLOY_WORKFLOW.md
+# ============================================================
+
+name: Deploy API to Azure App Service
+
+on:
+  workflow_dispatch:
+
+# Không cho hai lần deploy chạy cùng lúc; lần sau xếp hàng chờ,
+# không hủy lần deploy đang chạy.
+concurrency:
+  group: deploy-azure-production
+  cancel-in-progress: false
+
+# Mặc định tối thiểu; job deploy tự xin thêm id-token: write.
+permissions:
+  contents: read
+
+env:
+  DOTNET_VERSION: '10.0.x'
+  # Tên Web App trên Azure. Đổi ở đây nếu tạo Web App khác.
+  AZURE_WEBAPP_NAME: smartmacro-api-ivan
+  ARTIFACT_NAME: smartmacro-api-publish
+  PUBLISH_DIR: publish
+
+jobs:
+  # ════════════════════════════════════════════════════════════
+  # JOB 1 — build: publish SmartMacro.Api giống Dockerfile
+  # ════════════════════════════════════════════════════════════
+  build:
+    name: Build & Publish API
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET ${{ env.DOTNET_VERSION }}
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-
+
+      - name: Restore SmartMacro.Api
+        run: dotnet restore SmartMacro.Api/SmartMacro.Api.csproj
+
+      # Framework-dependent, không chỉ định RID, UseAppHost=false: giống Dockerfile
+      # (-p: tương đương /p:, dùng -p: để không bị shell nào hiểu nhầm thành đường dẫn).
+      # Thư mục publish chứa runtimes/linux-x64/native/ (native OR-Tools) cho App Service Linux x64.
+      - name: Publish SmartMacro.Api (Release)
+        run: >
+          dotnet publish SmartMacro.Api/SmartMacro.Api.csproj
+          --configuration Release
+          --output ${{ env.PUBLISH_DIR }}
+          --no-restore
+          -p:UseAppHost=false
+
+      - name: Verify publish output
+        run: |
+          set -euo pipefail
+          test -f "${PUBLISH_DIR}/SmartMacro.Api.dll" || { echo "::error::Thiếu SmartMacro.Api.dll trong thư mục publish"; exit 1; }
+          test -f "${PUBLISH_DIR}/runtimes/linux-x64/native/google-ortools-native.so" || { echo "::error::Thiếu native OR-Tools cho linux-x64"; exit 1; }
+          # File này bị gitignore nên không có trên runner; chặn phòng hờ để không deploy cấu hình máy dev.
+          if [ -f "${PUBLISH_DIR}/appsettings.Development.json" ]; then
+            echo "::error::Gói publish chứa appsettings.Development.json, dừng."
+            exit 1
+          fi
+          du -sh "${PUBLISH_DIR}"
+
+      - name: Upload publish artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ARTIFACT_NAME }}
+          path: ${{ env.PUBLISH_DIR }}
+          if-no-files-found: error
+          retention-days: 7
+
+  # ════════════════════════════════════════════════════════════
+  # JOB 2 — deploy: OIDC login → deploy → smoke check /health
+  # ════════════════════════════════════════════════════════════
+  deploy:
+    name: Deploy to Azure (production)
+    runs-on: ubuntu-latest
+    needs: build
+    timeout-minutes: 15
+    # Tên GitHub Environment. Khóa này không đọc được context env,
+    # nên phải ghi trực tiếp; đổi cùng lúc với subject của federated credential.
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      # download-artifact tự fail nếu không tìm thấy artifact.
+      - name: Download publish artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ env.ARTIFACT_NAME }}
+          path: ${{ env.PUBLISH_DIR }}
+
+      # Chặn deploy gói rỗng hoặc thiếu file chính.
+      - name: Verify downloaded package
+        run: |
+          set -euo pipefail
+          if [ ! -d "${PUBLISH_DIR}" ] || [ -z "$(ls -A "${PUBLISH_DIR}")" ]; then
+            echo "::error::Thư mục publish rỗng hoặc không tồn tại, dừng deploy."
+            exit 1
+          fi
+          test -f "${PUBLISH_DIR}/SmartMacro.Api.dll" || { echo "::error::Thiếu SmartMacro.Api.dll, dừng deploy."; exit 1; }
+          echo "Số file trong gói: $(find "${PUBLISH_DIR}" -type f | wc -l)"
+
+      - name: Azure login (OIDC)
+        uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Deploy to Azure Web App
+        id: deploy
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ env.AZURE_WEBAPP_NAME }}
+          package: ${{ env.PUBLISH_DIR }}
+
+      # URL gốc: ưu tiên output webapp-url của azure/webapps-deploy,
+      # dự phòng bằng biến Environment AZURE_WEBAPP_URL (vd. https://<default-domain>).
+      # Chỉ gọi /health, retry 12 lần x 15 giây (~3 phút) cho khởi động nguội.
+      - name: Smoke check /health
+        env:
+          DEPLOY_URL: ${{ steps.deploy.outputs.webapp-url }}
+          FALLBACK_URL: ${{ vars.AZURE_WEBAPP_URL }}
+        run: |
+          set -uo pipefail
+          BASE_URL="${DEPLOY_URL:-$FALLBACK_URL}"
+          if [ -z "${BASE_URL}" ]; then
+            echo "::error::Không xác định được URL Web App (output webapp-url rỗng và chưa đặt biến AZURE_WEBAPP_URL)."
+            exit 1
+          fi
+          case "${BASE_URL}" in
+            http://*|https://*) ;;
+            *) BASE_URL="https://${BASE_URL}" ;;
+          esac
+          HEALTH_URL="${BASE_URL%/}/health"
+          echo "Smoke check: ${HEALTH_URL}"
+          for attempt in $(seq 1 12); do
+            status=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 10 "${HEALTH_URL}" || true)
+            echo "Lần ${attempt}/12: HTTP ${status}"
+            if [ "${status}" = "200" ]; then
+              echo "API sống."
+              exit 0
+            fi
+            if [ "${attempt}" -lt 12 ]; then
+              sleep 15
+            fi
+          done
+          echo "::error::/health không trả 200 sau 12 lần thử. Kiểm tra App Settings và Log stream (docs/deploy/DEPLOY_WORKFLOW.md)."
+          exit 1
+
+      - name: Azure logout
+        if: always()
+        run: az logout || true
