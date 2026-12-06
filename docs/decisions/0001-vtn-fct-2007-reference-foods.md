@@ -12,7 +12,11 @@ Bảng `foods` trong DB của chủ dự án đang có 377 món USDA (`source='u
 
 > Viện Dinh dưỡng (2007). *Bảng thành phần thực phẩm Việt Nam*. Hà Nội: Nhà xuất bản Y học.
 
-Trong code và tài liệu, sách được gọi tắt là **VTN-FCT 2007**. Chủ dự án cần bổ sung ISBN và người chủ biên từ trang bìa khi trích dẫn trong luận văn; agent không ghi các chi tiết này vì chưa kiểm chứng.
+Trong code và tài liệu, sách được gọi tắt là **VTN-FCT 2007**.
+
+- **Chỉ đạo biên soạn:** PGS. TS. Nguyễn Công Khẩn (Viện trưởng Viện Dinh dưỡng).
+- **Ban biên soạn:** PGS. TS. Nguyễn Công Khẩn, PGS. TS. Nguyễn Thị Lâm, PGS. TS. Hà Thị Anh Đào, ThS. Lê Hồng Dũng, TS. Lê Bạch Mai, KS. Nguyễn Văn Sĩ.
+- **Ghi chú:** bản tài liệu số hóa đang dùng không có ISBN, nên ADR không ghi số ISBN.
 
 Sách có 526 thực phẩm chia thành 14 nhóm, mỗi thực phẩm một trang. Các định nghĩa dùng trong ADR này lấy từ phần hướng dẫn của sách (trang PDF 8–11, trang in vii–x):
 
@@ -80,7 +84,8 @@ Công cụ: `tools/vtn_fct/extract_vtn_fct.py`, xem README cùng thư mục. Scr
    - Trong 114 món được chọn, độ lệch lớn nhất là 3,75%, trung bình 0,42%. Phần lệch đến từ việc sách làm tròn kcal thành số nguyên.
    - Test `ReferenceFoodDataTests` chặn mọi món lệch quá 5% trừ khi có cờ `energyCheckExempt` (hiện không món nào có cờ này).
 3. **Kiểm tra phụ**: kJ so với kcal × 4,184 (0 món lệch); tổng thành phần so với 100 (8 món lệch, đều là đồ uống có cồn, không được chọn).
-4. **Kiểm tay 15 món** do chủ dự án làm: 3 món mỗi danh mục chọn ngẫu nhiên với seed `20261206`, cộng 3 món bị đánh dấu ở bước 0. Mở PDF theo **số trang PDF** và so tên, năng lượng, P, L, G, celluloza, thải bỏ. Bảng ở mục 6 của walkthrough bước 0. Sai 1 ô là dừng và rà lại bộ trích. 8 món thay thế không nằm trong mẫu này nên cần kiểm tay thêm; trang PDF của chúng có trong walkthrough bước 1.
+4. **Kiểm tay 15 món** do chủ dự án làm: 3 món mỗi danh mục chọn ngẫu nhiên với seed `20261206`, cộng 3 món bị đánh dấu ở bước 0. Mở PDF theo **số trang PDF** và so tên, năng lượng, P, L, G, celluloza, thải bỏ. Bảng ở mục 6 của walkthrough bước 0. Sai 1 ô là dừng và rà lại bộ trích. 8 món thay thế không nằm trong mẫu này; trang PDF của chúng có trong walkthrough bước 1.
+   - **Kết quả đối chiếu (2026-12-06):** chủ dự án đã đối chiếu tay với PDF theo số trang PDF, gồm 15 món của bước 0 và 8 món thay thế. Kết quả khớp toàn bộ.
 5. Kết quả tái tạo được: chạy script hai lần ra file JSON giống hệt nhau (cùng SHA-256). Các số của 106 món giữ lại khớp 100% với bản trích ở bước 0.
 
 Giới hạn đã biết:
