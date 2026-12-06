@@ -32,6 +32,8 @@ services:
       - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT:-Production}
       # Giữ hành vi cũ khi chạy bằng compose: tự migrate và ghi file log vào ./logs
       - Database__AutoMigrateOnStartup=true
+      # Nạp dữ liệu tham chiếu VTN-FCT 2007 sau migrate (idempotent, không xóa gì)
+      - Database__SeedReferenceData=true
       - FileLogging__Enabled=true
       - ConnectionStrings__DefaultConnection=Server=sqlserver,1433;Database=SmartMacroDb;User Id=sa;Password=${SA_PASSWORD:?SA_PASSWORD is required in .env};TrustServerCertificate=True;
       - Jwt__Key=${JWT_SECRET:?JWT_SECRET is required in .env}

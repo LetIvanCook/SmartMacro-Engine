@@ -129,6 +129,7 @@ builder.Services.AddScoped<IFoodCategoryService, FoodCategoryService>();
 builder.Services.AddScoped<IInventoryService, InventoryService>();
 builder.Services.AddScoped<IDailyTargetService, DailyTargetService>();
 builder.Services.AddScoped<IMealLogService, MealLogService>();
+builder.Services.AddScoped<ReferenceDataSeeder>();
 builder.Services.AddHttpClient<IClaudeService, ClaudeService>((serviceProvider, client) =>
 {
     var options = serviceProvider.GetRequiredService<IOptions<AnthropicOptions>>().Value;
@@ -283,6 +284,11 @@ try
             }
         }
     }
+
+    // ── Seed dữ liệu tham chiếu VTN-FCT 2007 (cờ Database:SeedReferenceData), chạy SAU migrate ──
+    // Cờ tắt thì không mở kết nối DB. Ngoài Development, lỗi seed được log rồi ném lại.
+    ReferenceDataStartup.SeedIfEnabledAsync(app.Services, app.Configuration, app.Environment)
+        .GetAwaiter().GetResult();
 
     Log.Information("Starting SmartMacro API host...");
     app.Run();

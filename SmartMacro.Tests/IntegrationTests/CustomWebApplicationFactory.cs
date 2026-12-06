@@ -80,6 +80,9 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
                 {"Jwt:Issuer", "TestIssuer"},
                 {"Jwt:Audience", "TestAudience"},
                 {"Jwt:ExpireDays", "1"},
+                // Test chạy ở Development nên seeder mặc định bật; tắt để không chạy trước EnsureCreated
+                // và không làm lệch các test đếm số món. Seeder có test riêng (ReferenceDataSeederTests).
+                {"Database:SeedReferenceData", "false"},
                 {"Cors:AllowedOrigins:0", "https://app.smartmacro.example.com"},
                 {"Cors:AllowedOrigins:1", "http://localhost:3000"}
             };

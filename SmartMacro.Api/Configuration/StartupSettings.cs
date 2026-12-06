@@ -9,6 +9,7 @@ public static class StartupSettings
 {
     public const string AutoMigrateKey = "Database:AutoMigrateOnStartup";
     public const string FileLoggingKey = "FileLogging:Enabled";
+    public const string SeedReferenceDataKey = "Database:SeedReferenceData";
 
     public const int SqlMaxRetryCount = 5;
     public static readonly TimeSpan SqlMaxRetryDelay = TimeSpan.FromSeconds(15);
@@ -20,6 +21,13 @@ public static class StartupSettings
     /// </summary>
     public static bool ResolveAutoMigrate(IConfiguration configuration, IHostEnvironment environment)
         => configuration.GetValue<bool?>(AutoMigrateKey) ?? environment.IsDevelopment();
+
+    /// <summary>
+    /// Nạp dữ liệu tham chiếu (thực phẩm VTN-FCT 2007) lúc khởi động. Giống <see cref="ResolveAutoMigrate"/>:
+    /// đặt tường minh thì dùng giá trị đó, không đặt thì chỉ bật ở Development.
+    /// </summary>
+    public static bool ResolveSeedReferenceData(IConfiguration configuration, IHostEnvironment environment)
+        => configuration.GetValue<bool?>(SeedReferenceDataKey) ?? environment.IsDevelopment();
 
     /// <summary>
     /// Ghi log ra file chỉ khi bật tường minh (mặc định tắt; Azure Log Stream đã nhận Console).
