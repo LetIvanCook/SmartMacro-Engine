@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Options;
 using Polly;
@@ -118,6 +119,9 @@ builder.Services.AddSwaggerGen(c =>
 });
 
 // ── Service Layer Registration ──────────────────────────────────
+builder.Services.TryAddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<IAppClock>(sp =>
+    new AppClock(sp.GetRequiredService<TimeProvider>(), builder.Configuration["App:TimeZoneId"]));
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
