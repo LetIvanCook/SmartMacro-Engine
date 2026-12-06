@@ -191,6 +191,15 @@ namespace SmartMacro.Api.Migrations
                         .HasDefaultValue("user_submitted")
                         .HasColumnName("source");
 
+                    b.Property<int?>("SourceFoodCode")
+                        .HasColumnType("int")
+                        .HasColumnName("source_food_code");
+
+                    b.Property<string>("SourceRef")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("source_ref");
+
                     b.HasKey("FoodId");
 
                     b.HasIndex("CategoryId");
@@ -202,6 +211,10 @@ namespace SmartMacro.Api.Migrations
                     b.HasIndex(new[] { "Barcode" }, "UQ_foods_barcode")
                         .IsUnique()
                         .HasFilter("([barcode] IS NOT NULL)");
+
+                    b.HasIndex(new[] { "Source", "SourceFoodCode" }, "UQ_foods_source_code")
+                        .IsUnique()
+                        .HasFilter("([source_food_code] IS NOT NULL)");
 
                     b.ToTable("foods", (string)null);
                 });

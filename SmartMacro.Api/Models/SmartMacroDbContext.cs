@@ -119,6 +119,11 @@ public partial class SmartMacroDbContext : DbContext
                 .IsUnique()
                 .HasFilter("([barcode] IS NOT NULL)");
 
+            // Khóa tự nhiên của dữ liệu tham chiếu (seeder idempotent); món người dùng có mã NULL nên không bị ràng buộc.
+            entity.HasIndex(e => new { e.Source, e.SourceFoodCode }, "UQ_foods_source_code")
+                .IsUnique()
+                .HasFilter("([source_food_code] IS NOT NULL)");
+
             entity.Property(e => e.FoodId).HasColumnName("food_id");
             entity.Property(e => e.Barcode)
                 .HasMaxLength(64)
@@ -154,6 +159,10 @@ public partial class SmartMacroDbContext : DbContext
                 .IsUnicode(false)
                 .HasDefaultValue("user_submitted")
                 .HasColumnName("source");
+            entity.Property(e => e.SourceFoodCode).HasColumnName("source_food_code");
+            entity.Property(e => e.SourceRef)
+                .HasMaxLength(100)
+                .HasColumnName("source_ref");
 
             entity.HasOne(d => d.Category).WithMany(p => p.Foods)
                 .HasForeignKey(d => d.CategoryId)
