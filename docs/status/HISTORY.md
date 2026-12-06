@@ -77,3 +77,10 @@
 - Thêm `docs/data/S2-01_candidate_foods.csv` (114 món, UTF-8 BOM, có trang in và trang PDF, 9 món đánh dấu nghi ngờ) và `docs/walkthroughs/2026-12-06_S2-01-step0.md` (schema, chất lượng trích, đối chiếu demo, phương án món chế biến sẵn kèm 3 mẫu tính có giả định ghi rõ, kế hoạch bước 1, danh sách 15 món để chủ dự án kiểm tra tay).
 - Bản export `foods` của chủ dự án có 377 món USDA, không có "34 món demo"; cần chủ dự án xác nhận. Không đổi code, Models hay migration.
 
+
+### 2026-12-06T20:00:00+07:00 | feature/s2-01-vtn-foods | S2-01 bước 1
+- Schema: migration `AddFoodSourceReference` (thêm `source_food_code`, `source_ref`, unique index có lọc `UQ_foods_source_code`; `Down()` chỉ gỡ đúng 3 thứ này).
+- Dữ liệu và seeder: 114 món VTN-FCT 2007 dạng JSON nhúng (`EmbeddedResource`), `ReferenceDataSeeder` + `ReferenceDataStartup` (cờ `Database:SeedReferenceData`, chạy sau migrate, một `SaveChanges` trong execution strategy, ngoài Development lỗi thì ném lại), `docker-compose.yml` bật cờ, `CustomWebApplicationFactory` tắt cờ.
+- Test: 32 test mới (seeder trên SQLite `EnsureCreated`, cờ khởi động, dữ liệu nhúng); `311/311` pass.
+- Tài liệu và công cụ: `tools/vtn_fct/` (script trích hai lần + kiểm tra, từ chối `pdftotext` không phải Poppler), ADR `docs/decisions/0001-vtn-fct-2007-reference-foods.md`, mục 4 trong `docs/deploy/AZURE_APP_SETTINGS.md`, walkthrough `docs/walkthroughs/2026-12-06_S2-01-step1.md`.
+- Xác minh: build `0 Warning(s), 0 Error(s)`, `has-pending-model-changes` sạch, `dotnet publish` có tài nguyên trong DLL, chạy tay Development trên DB tạm LocalDB (thêm 114 rồi không đổi 114, DB tạm đã xóa). Chưa seed lên Azure.
