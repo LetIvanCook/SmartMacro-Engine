@@ -56,6 +56,26 @@ public class StartupConfigurationTests
             .Should().Be(expected);
     }
 
+    // ── Seed dữ liệu tham chiếu ─────────────────────────────────────
+
+    [Theory]
+    [InlineData("Development", null, true)]
+    [InlineData("Production", null, false)]
+    [InlineData("Staging", null, false)]
+    [InlineData("Development", "false", false)]
+    [InlineData("Production", "true", true)]
+    [InlineData("Production", "false", false)]
+    public void ResolveSeedReferenceData_UsesExplicitValue_OrDefaultsToDevelopmentOnly(
+        string environment, string? configured, bool expected)
+    {
+        var config = configured is null
+            ? BuildConfig()
+            : BuildConfig((StartupSettings.SeedReferenceDataKey, configured));
+
+        StartupSettings.ResolveSeedReferenceData(config, new FakeHostEnvironment(environment))
+            .Should().Be(expected);
+    }
+
     // ── File logging ────────────────────────────────────────────────
 
     [Theory]

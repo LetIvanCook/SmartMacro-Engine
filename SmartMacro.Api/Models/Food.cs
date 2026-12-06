@@ -27,6 +27,15 @@ public partial class Food
 
     public string Source { get; set; } = null!;
 
+    /// <summary>
+    /// Mã thực phẩm trong nguồn dữ liệu tham chiếu (ví dụ mã số trong VTN-FCT 2007).
+    /// Cùng với <see cref="Source"/> tạo thành khóa tự nhiên cho seeder; NULL với món người dùng tạo.
+    /// </summary>
+    public int? SourceFoodCode { get; set; }
+
+    /// <summary>Trích dẫn ngắn tới nguồn, ví dụ "VTN-FCT 2007, tr.4; thải bỏ 0%".</summary>
+    public string? SourceRef { get; set; }
+
     public long? CreatedBy { get; set; }
 
     public DateTime CreatedAt { get; set; }

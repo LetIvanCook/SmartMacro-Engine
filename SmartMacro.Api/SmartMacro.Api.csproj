@@ -34,4 +34,10 @@
     <PackageReference Include="Swashbuckle.AspNetCore" Version="10.3.1" />
   </ItemGroup>
 
+  <!-- Dữ liệu seed VTN-FCT 2007: nhúng vào assembly để luôn có trong gói publish (không đọc theo đường dẫn). -->
+  <ItemGroup>
+    <Content Remove="Data\Seed\vtn_fct_2007_foods.json" />
+    <EmbeddedResource Include="Data\Seed\vtn_fct_2007_foods.json" LogicalName="SmartMacro.Api.Data.Seed.vtn_fct_2007_foods.json" />
+  </ItemGroup>
+
 </Project>
