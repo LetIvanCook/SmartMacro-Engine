@@ -117,3 +117,14 @@
   - `dotnet build` `0 Warning(s), 0 Error(s)`, `424/424` tests pass; backend không đổi;
   - chạy thử API thật trên DB tạm LocalDB và kiểm giao diện bằng Edge headless: 56 PASS, 0 FAIL; DB tạm đã xóa.
 - Phát hiện (chưa sửa): 404/400 dự kiến bị ghi log là `Error` "500" do thứ tự middleware ở `Program.cs:224-225`.
+
+
+### 2026-12-08T01:45:00+07:00 | feature/s2-02-usda-foods | S2-02
+- Nạp thực phẩm USDA bằng seeder, 0 migration:
+  - `usda_foods.json` 377 mục nhúng trong assembly (mã nội bộ SmartMacro = food_id ở DB cũ `SmartMacroEngine`, nguồn USDA chưa xác định), 19 danh mục USDA gốc, 328 mục chuẩn + 49 `duplicateOf`, 21 mục miễn kiểm tra năng lượng 10%;
+  - `ReferenceSeedPolicy`: VTN giữ nguyên hành vi; USDA không ghi đè dinh dưỡng, nhận lại dòng cũ chưa có mã, không chèn mục trùng hay mục mơ hồ;
+  - `tools/usda_foods/build_usda_seed.py` sinh lại file seed, ADR `docs/decisions/0003-usda-reference-foods.md`, mục 4 `AZURE_APP_SETTINGS.md` chung cho VTN và USDA.
+- Xác minh:
+  - build `0 Warning(s), 0 Error(s)`, `446/446` tests pass, `has-pending-model-changes` sạch, publish đọc được 377 mục từ DLL;
+  - chạy tay trên DB tạm LocalDB: DB trống thêm 114 + 328; chạy lại không đổi; DB có 377 dòng cũ nhận lại 377, thêm 0; DB có 35 món giả lập tổng 477, 35 món không đổi; DB tạm đã xóa.
+- Frontend không đổi. Chưa nạp lên Azure; chủ dự án sao lưu DB của app trước lần chạy Development đầu tiên sau khi merge.
