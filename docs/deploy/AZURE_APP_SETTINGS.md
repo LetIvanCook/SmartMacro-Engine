@@ -21,7 +21,7 @@ App Service Linux dùng `__` (hai dấu gạch dưới) thay cho `:` trong tên 
 | `Jwt__RefreshTokenExpireDays` | Tùy chọn | `7` | |
 | `DataProtection__KeysFolder` | Khuyến nghị | `/home/dp-keys` | `/home` là phân vùng bền vững, không mất khi redeploy |
 | `Database__AutoMigrateOnStartup` | **Không đặt** (hoặc `false`) | `false` | Không đặt = `false` ở Production. Migration chạy thủ công (mục 3) để không đánh thức DB mỗi lần restart |
-| `Database__SeedReferenceData` | **Không đặt** (chỉ đặt tạm `true` khi nạp dữ liệu, mục 4) | `false` | Không đặt = `false` ở Production. Bật thì mỗi lần khởi động sẽ mở kết nối DB để seed thực phẩm VTN-FCT 2007 |
+| `Database__SeedReferenceData` | **Không đặt** (chỉ đặt tạm `true` khi nạp dữ liệu, mục 4) | `false` | Không đặt = `false` ở Production. Bật thì mỗi lần khởi động sẽ mở kết nối DB để seed thực phẩm tham chiếu (VTN-FCT 2007 rồi USDA) |
 | `FileLogging__Enabled` | Không cần | `false` | `appsettings.Production.json` đã đặt `false`; log ra Console và được Log Stream thu |
 | `Research__Enabled` | Không cần | `false` | Module AI phụ, mặc định tắt |
 | `Anthropic__ApiKey` / `Anthropic__Model` | Không cần khi Research tắt | (để trống) | |
@@ -86,9 +86,14 @@ Lưu ý:
 - Không đóng tab PowerShell giữa chừng mà chưa chạy bước 4; nếu lỡ đóng, biến môi trường của phiên đó cũng mất theo.
 - Sau khi xong, không để SSMS/Azure Data Studio mở kết nối lâu: DB sẽ không auto-pause.
 
-## 4. Nạp dữ liệu thực phẩm VTN-FCT 2007 lên Azure (làm một lần)
+## 4. Nạp dữ liệu thực phẩm tham chiếu lên Azure (VTN-FCT 2007 và USDA, làm một lần)
 
-Seeder `ReferenceDataSeeder` chạy lúc khởi động khi cờ `Database:SeedReferenceData` bật. Ở Production cờ mặc định tắt, nên chỉ bật tạm trong một lần khởi động. Seeder idempotent theo `(source, source_food_code)`: chạy lại thì chỉ thêm món còn thiếu hoặc cập nhật món VTN đã có. Seeder **không bao giờ xóa** và không chạm món USDA hay món người dùng tạo. Chi tiết ở `docs/decisions/0001-vtn-fct-2007-reference-foods.md`.
+Seeder `ReferenceDataSeeder` chạy lúc khởi động khi cờ `Database:SeedReferenceData` bật. Ở Production cờ mặc định tắt, nên chỉ bật tạm trong một lần khởi động. Mỗi lần khởi động có cờ, seeder chạy lần lượt hai bộ dữ liệu nhúng trong assembly, **mỗi bộ một transaction**:
+
+1. **VTN-FCT 2007** (`vtn_fct_2007`, 114 món): thêm món còn thiếu, cập nhật món VTN đã có theo file. Chi tiết ở `docs/decisions/0001-vtn-fct-2007-reference-foods.md`.
+2. **USDA** (`usda`, 328 món chuẩn; nguồn chưa xác định, mã nội bộ SmartMacro): thêm món còn thiếu và tạo 19 danh mục USDA theo tên nếu chưa có. Seeder **không ghi đè** dinh dưỡng của món USDA đã có, không chèn 49 mục trùng tên, và nhận lại dòng USDA cũ chưa có mã nếu DB có sẵn. Chi tiết ở `docs/decisions/0003-usda-reference-foods.md`.
+
+Seeder idempotent theo `(source, source_food_code)`, nên chạy lại không tạo dòng trùng. Seeder **không bao giờ xóa** và không chạm món của nguồn khác (ví dụ `system_verified`) hay món người dùng tạo.
 
 **Lưu ý chi phí:** lần khởi động có seed sẽ mở kết nối SQL và **đánh thức Azure SQL serverless** nếu DB đang auto-pause. Theo ước tính của chủ dự án, việc này tốn khoảng **900 vCore-giây** (DB chạy đến khi auto-pause trở lại). Nên gộp vào một lần đã cần đánh thức DB, ví dụ ngay sau khi chạy migration ở mục 3.
 
@@ -97,14 +102,21 @@ Các bước:
 1. **Áp dụng migration trước** (mục 3), gồm `AddFoodSourceReference` (thêm cột `source_food_code`, `source_ref`). Nếu chưa có migration này, seeder lỗi; ở Production lỗi seeder được ghi log rồi ném lại, app thoát với mã `1`.
 2. Deploy bản code có seeder (workflow `deploy-azure.yml`).
 3. Azure Portal → Web App → *Environment variables* → thêm `Database__SeedReferenceData` = `true` → *Apply*. Lưu biến môi trường sẽ làm App Service khởi động lại app; nếu không, bấm *Restart* ở trang *Overview*.
-4. Kiểm tra *Log stream*. Lần đầu phải có dòng dạng:
-   `Seed dữ liệu tham chiếu vtn_fct_2007: danh mục thêm 4; món thêm 114, cập nhật 0, không đổi 0, bỏ qua 0.`
-   Nếu DB đã có sẵn một trong 4 danh mục thì số "danh mục thêm" nhỏ hơn 4. Nếu có dòng `Seed dữ liệu tham chiếu vtn_fct_2007 thất bại` thì đọc exception ngay dưới dòng đó.
+4. Kiểm tra *Log stream*. Phải có **hai** dòng, mỗi bộ dữ liệu một dòng. Với Azure hiện tại (đã có 114 món VTN từ S2-01, chưa có USDA), kỳ vọng:
+   `Seed dữ liệu tham chiếu vtn_fct_2007: danh mục thêm 0; món thêm 0, nhận lại 0, cập nhật 0, không đổi 114, bỏ qua 0, trùng không chèn 0, mơ hồ 0; lệch giá trị 0.`
+   `Seed dữ liệu tham chiếu usda: danh mục thêm 19; món thêm 328, nhận lại 0, cập nhật 0, không đổi 0, bỏ qua 0, trùng không chèn 49, mơ hồ 0; lệch giá trị 0.`
+   - DB trống hoàn toàn thì dòng VTN là `danh mục thêm 4; món thêm 114`.
+   - Nếu DB đã có sẵn danh mục cùng tên thì số "danh mục thêm" nhỏ hơn (so tên không phân biệt hoa thường).
+   - "mơ hồ" hoặc "lệch giá trị" khác 0 thì đọc các dòng `Warning` ngay trên. Chúng chỉ nêu mã và FoodId, không nêu giá trị.
+   - Nếu có dòng `Seed dữ liệu tham chiếu <nguồn> thất bại` thì đọc exception ngay dưới dòng đó. Ở Production, app thoát với mã `1`.
 5. **Xóa** biến `Database__SeedReferenceData` → *Apply* (app khởi động lại một lần nữa, lần này không seed và không mở kết nối DB vì cờ tắt).
 6. (Tùy chọn) Kiểm tra bằng truy vấn chỉ đọc khi DB còn đang chạy:
 
    ```sql
-   SELECT source, COUNT(*) FROM foods GROUP BY source;  -- vtn_fct_2007 phải là 114; các nguồn khác giữ nguyên số trước khi seed
+   SELECT source, COUNT(*) FROM foods GROUP BY source;
+   -- vtn_fct_2007 = 114, usda = 328; các nguồn khác giữ nguyên số trước khi seed
    ```
+
+**Chạy local (Development)**: cờ mặc định bật, nên lần chạy đầu tiên sau khi kéo code mới sẽ áp migration còn thiếu rồi seed cả hai bộ dữ liệu. **Sao lưu DB trước** lần chạy đó. `docker-compose.yml` cũng đặt `Database__SeedReferenceData=true`.
 
 Không để `Database__SeedReferenceData=true` lâu dài: mỗi lần restart hay scale-out sẽ đánh thức DB.

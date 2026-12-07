@@ -169,3 +169,32 @@ Việc quan trọng nhất cần làm ngay là vá các lỗ hổng dependency m
   - Kiểm tra: `lint`/`tsc`/`build` exit 0; backend build `0 Warning(s)`, `424/424` test pass; chạy thử API thật trên DB tạm LocalDB và kiểm giao diện bằng Edge headless (56 PASS, 0 FAIL); DB tạm đã xóa. Frontend chưa có test tự động trong repo.
   - Chưa chạy trên Azure/Vercel. Cần deploy backend lên Azure trước khi đưa frontend lên production.
   - Phát hiện lỗi log có sẵn: `UseExceptionHandler` đứng trước `UseSerilogRequestLogging` (`Program.cs:224-225`) nên 404/400 dự kiến bị ghi là `Error` "500". Chưa sửa.
+
+- **Cập nhật S2-02 (`feature/s2-02-usda-foods`, 0 migration)**: Nạp bộ thực phẩm USDA bằng seeder, cùng cơ chế với VTN (dữ liệu nhúng + cờ `Database:SeedReferenceData`).
+  - **Ba database**:
+    - Bản xuất 377 món USDA lấy từ **DB cũ `SmartMacroEngine`**. DB này chỉ có migration `InitialCreate` và **không phải** DB mà app dùng ở Development.
+    - DB của app có 35 món (34 `system_verified`, 1 `user_submitted`), 0 USDA, còn thiếu migration `AddFoodSourceReference`.
+    - Azure có 114 VTN, 0 USDA, và không có 34 món `system_verified`.
+  - **Dữ liệu**:
+    - `Data/Seed/usda_foods.json` có 377 mục. Mã là **mã nội bộ SmartMacro** (= food_id ở DB cũ); nguồn và phiên bản USDA **chưa xác định**.
+    - Giữ tên 19 danh mục USDA gốc (phương án A).
+    - 47 nhóm trùng tên: 328 mục chuẩn, 49 mục có `duplicateOf` trỏ về mã nhỏ nhất.
+    - NBSP ở 2 tên được đổi thành khoảng trắng; 21 mục được miễn kiểm tra năng lượng (ngưỡng 10%).
+    - Sinh lại được bằng `tools/usda_foods/build_usda_seed.py` (hai lần chạy cùng SHA-256).
+  - **Seeder**:
+    - Thêm `ReferenceSeedPolicy`. VTN (`UpdateInPlace`) giữ nguyên hành vi; các test VTN không sửa dòng nào và vẫn pass.
+    - USDA (`InsertAndReclaim`): không ghi đè dinh dưỡng, nhận lại dòng cũ chưa có mã (khớp tên chuẩn hóa + 5 giá trị, ghép theo thứ tự), không chèn mục trùng, mục mơ hồ thì không chèn.
+    - Khởi động seed VTN rồi USDA, mỗi bộ một transaction.
+  - **Kiểm tra**:
+    - build `0 Warning(s)`; `446/446` test pass (thêm 22); `has-pending-model-changes` sạch; đọc được 377 mục từ DLL đã publish.
+    - Chạy tay trên DB tạm LocalDB:
+      - (i) DB trống: VTN thêm 114, USDA thêm 328, trùng không chèn 49;
+      - (ii) chạy lại: không đổi;
+      - (iii) DB có sẵn 377 dòng cũ: nhận lại 377, thêm 0, checksum giá trị không đổi, mã = food_id;
+      - (iv) DB có 35 món giả lập: tổng 477, 35 món không đổi.
+    - DB tạm đã xóa. Frontend không đổi.
+  - **Tài liệu**: ADR `docs/decisions/0003-usda-reference-foods.md` (có bảng ánh xạ 19 → 4 danh mục ở mục "Việc để sau"); mục 4 của `docs/deploy/AZURE_APP_SETTINGS.md` thành thủ tục chung cho VTN và USDA.
+  - **Chưa làm**:
+    - Chưa nạp lên Azure (chủ dự án làm).
+    - Chủ dự án cần **sao lưu DB của app** trước lần chạy Development đầu tiên sau khi merge.
+    - Nguồn và giấy phép bộ USDA, cũng như nguồn của 34 món `system_verified`, chưa xác định.
