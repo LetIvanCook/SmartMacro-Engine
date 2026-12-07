@@ -40,6 +40,12 @@
     <EmbeddedResource Include="Data\Seed\vtn_fct_2007_foods.json" LogicalName="SmartMacro.Api.Data.Seed.vtn_fct_2007_foods.json" />
   </ItemGroup>
 
+  <!-- Dữ liệu seed USDA (mã nội bộ SmartMacro, nguồn chưa xác định): nhúng vào assembly, tên tài nguyên cố định. -->
+  <ItemGroup>
+    <Content Remove="Data\Seed\usda_foods.json" />
+    <EmbeddedResource Include="Data\Seed\usda_foods.json" LogicalName="SmartMacro.Api.Data.Seed.usda_foods.json" />
+  </ItemGroup>
+
   <!-- Dữ liệu MET 2024 Adult Compendium cho gợi ý bài tập: nhúng vào assembly, tên tài nguyên cố định. -->
   <ItemGroup>
     <Content Remove="Data\Seed\compendium_2024_adult_activities.json" />
