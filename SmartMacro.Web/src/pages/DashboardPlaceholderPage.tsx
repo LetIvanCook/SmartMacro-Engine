@@ -4,6 +4,8 @@ import { macroApi } from "../api/macro.api";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { MealLogPanel } from "../components/meals/MealLogPanel";
+import { WorkoutSuggestionPanel } from "../components/dashboard/WorkoutSuggestionPanel";
+import { getLocalDateString } from "../lib/date";
 import type {
   DailyTargetResponseDto,
   FoodResponseDto,
@@ -78,12 +80,6 @@ const DEMO_FOODS_SEED = [
   },
 ];
 
-function getFutureDateString(daysAhead: number): string {
-  const date = new Date();
-  date.setDate(date.getDate() + daysAhead);
-  return date.toISOString().split("T")[0];
-}
-
 export default function DashboardPlaceholderPage() {
   const { user, logout, isLoggingOut } = useAuth();
 
@@ -120,7 +116,7 @@ export default function DashboardPlaceholderPage() {
   // State Form Màn hình 2: Thêm nhanh thực phẩm vào kho tủ lạnh
   const [selectedFoodId, setSelectedFoodId] = useState<string>("");
   const [quantityGrams, setQuantityGrams] = useState<string>("500");
-  const [expiryDate, setExpiryDate] = useState<string>(() => getFutureDateString(5));
+  const [expiryDate, setExpiryDate] = useState<string>(() => getLocalDateString(5));
 
   // State Form phụ: Thêm món ăn mới vào danh mục hệ thống (/api/foods)
   const [newFoodName, setNewFoodName] = useState<string>("");
@@ -412,7 +408,7 @@ export default function DashboardPlaceholderPage() {
         await macroApi.addInventoryItem({
           foodId: matched.foodId,
           quantityGrams: sample.defaultGrams,
-          expiryDate: getFutureDateString(sample.daysToExpiry),
+          expiryDate: getLocalDateString(sample.daysToExpiry),
         });
       }
 
@@ -797,6 +793,7 @@ export default function DashboardPlaceholderPage() {
                     </Button>
                   </div>
                 </div>
+                <WorkoutSuggestionPanel />
               </div>
             )}
 

@@ -105,3 +105,15 @@
   - `dotnet publish` có tài nguyên MET (13 mục đọc từ DLL);
   - chạy tay trên DB tạm LocalDB với hồ sơ A cho đúng BMR 1673,75 / TDEE 3096,44 / E 2596,44; DB tạm đã xóa.
 - Frontend không đổi.
+
+
+### 2026-12-07T15:15:00+07:00 | feature/s3-03-dashboard-workout-panel | S3-03
+- Frontend cho gợi ý bài tập (API của S3-02, đã merge ở PR #40):
+  - `WorkoutSuggestionPanel` + `WorkoutSuggestionResult` + `BodyMetricForm`, `workout.api.ts`, `workout.types.ts`;
+  - placeholder chỉ thêm 1 import và 1 dòng JSX cho panel.
+- Sửa lỗi hạn dùng mặc định của kho tính theo ngày UTC: chuyển `getLocalDateString` sang `src/lib/date.ts`, xóa `getFutureDateString`.
+- Xác minh:
+  - `npm run lint`, `npx tsc -b --noEmit`, `npm run build` exit 0; `npm test` CHƯA CHẠY (chưa có script);
+  - `dotnet build` `0 Warning(s), 0 Error(s)`, `424/424` tests pass; backend không đổi;
+  - chạy thử API thật trên DB tạm LocalDB và kiểm giao diện bằng Edge headless: 56 PASS, 0 FAIL; DB tạm đã xóa.
+- Phát hiện (chưa sửa): 404/400 dự kiến bị ghi log là `Error` "500" do thứ tự middleware ở `Program.cs:224-225`.
