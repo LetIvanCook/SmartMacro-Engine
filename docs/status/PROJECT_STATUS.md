@@ -162,3 +162,10 @@ Việc quan trọng nhất cần làm ngay là vá các lỗ hổng dependency m
   - Chạy tay trên DB tạm LocalDB với hồ sơ A cho đúng BMR 1673,75 / TDEE 3096,44 / E 2596,44; DB tạm đã xóa.
   - Frontend chưa đổi (task S3-03).
   - Còn lại: Chương 3 cần chỉnh theo thiết kế mới; năm in của trích dẫn AHA/ACC/TOS cần đối chiếu; hai `PUT` đồng thời cùng ngày có thể trả 500.
+
+- **Cập nhật S3-03 (`feature/s3-03-dashboard-workout-panel`, chỉ frontend)**: Hiển thị gợi ý bài tập trên tab tổng quan.
+  - Mới: `components/dashboard/WorkoutSuggestionPanel.tsx`, `WorkoutSuggestionResult.tsx`, `BodyMetricForm.tsx`, `api/workout.api.ts`, `types/workout.types.ts`, `lib/date.ts`. Placeholder chỉ thêm 1 import và 1 dòng JSX cho panel.
+  - Đã sửa lỗi ngày UTC của hạn dùng mặc định trong kho (ghi ở PR3): bỏ `getFutureDateString`, dùng `getLocalDateString`.
+  - Kiểm tra: `lint`/`tsc`/`build` exit 0; backend build `0 Warning(s)`, `424/424` test pass; chạy thử API thật trên DB tạm LocalDB và kiểm giao diện bằng Edge headless (56 PASS, 0 FAIL); DB tạm đã xóa. Frontend chưa có test tự động trong repo.
+  - Chưa chạy trên Azure/Vercel. Cần deploy backend lên Azure trước khi đưa frontend lên production.
+  - Phát hiện lỗi log có sẵn: `UseExceptionHandler` đứng trước `UseSerilogRequestLogging` (`Program.cs:224-225`) nên 404/400 dự kiến bị ghi là `Error` "500". Chưa sửa.
