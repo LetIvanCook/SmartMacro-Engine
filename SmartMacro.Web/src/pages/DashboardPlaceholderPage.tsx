@@ -4,6 +4,7 @@ import { macroApi } from "../api/macro.api";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { MealLogPanel } from "../components/meals/MealLogPanel";
+import { WorkoutSuggestionPanel } from "../components/dashboard/WorkoutSuggestionPanel";
 import { getLocalDateString } from "../lib/date";
 import type {
   DailyTargetResponseDto,
@@ -792,6 +793,7 @@ export default function DashboardPlaceholderPage() {
                     </Button>
                   </div>
                 </div>
+                <WorkoutSuggestionPanel />
               </div>
             )}
 
