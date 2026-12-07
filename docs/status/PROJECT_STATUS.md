@@ -145,3 +145,20 @@ Việc quan trọng nhất cần làm ngay là vá các lỗ hổng dependency m
   - Đề xuất: MET từ *2024 Adult Compendium* (bài báo CC BY-NC-ND 4.0; website cho phép dùng; áp dụng cho 19–59 tuổi); PAL theo FAO/WHO/UNU 2004 Bảng 5.3; dữ liệu MET dạng JSON nhúng; chỉ gợi ý, không lưu nhật ký tập; dùng `user_body_metrics` có sẵn, tức **0 migration**; tính kcal bù bằng MET thuần (MET − 1).
   - Bộ luật R0–R7 có ví dụ số cho 4 hồ sơ, phác API (`/api/body-metrics`, `/api/workout-suggestions/today`) và 18 câu hỏi kèm đề xuất mặc định, tất cả ở `docs/walkthroughs/2026-12-07_S3-01-step0.md`.
   - Chưa đổi code, Models, migration hay frontend; chưa điền số MET (chờ chủ dự án xác nhận từ nguồn). `311/311` test pass trên nhánh này.
+
+- **Cập nhật S3-02 (`feature/s3-02-workout-suggestions-api`, backend, 0 migration)**: Thêm API gợi ý bài tập theo luật.
+  - Endpoint mới:
+    - `GET /api/body-metrics/latest`;
+    - `PUT /api/body-metrics/{date}`: upsert vào bảng `user_body_metrics` có sẵn, không lưu BMR;
+    - `GET /api/workout-suggestions/today`: ngày lấy từ `IAppClock.Today`.
+    - userId lấy từ JWT, không có trong URL.
+  - Tính toán là hàm thuần trong `Engines/`:
+    - `EnergyCalculator`: BMR Mifflin-St Jeor, tuổi tròn năm, PAL 1,40/1,55/1,85/2,20/2,40 trong các khoảng FAO 2004 Bảng 5.3;
+    - `WorkoutSuggestionEngine`: luật R0–R7, MET thuần (MET − 1), làm tròn lên 5 phút, trần 60 phút, `sedentary`/`light` chỉ MET < 6, tối đa 3 phương án theo Q1a, bulking chỉ gợi ý tập sức mạnh, F = max(BMR, 1200/1500), luôn có disclaimer.
+    - Hằng số có ghi nguồn nằm ở `EnergyRuleConstants`.
+  - Dữ liệu: 13 hoạt động 2024 Adult Compendium do chủ dự án đối chiếu, dạng JSON nhúng trong assembly.
+  - Tài liệu: ADR `docs/decisions/0002-workout-suggestions.md`.
+  - Kiểm tra: `424/424` test pass (thêm 113 ca); build `0 Warning(s)`; `has-pending-model-changes` sạch; gói `dotnet publish` có tài nguyên MET (đọc được 13 mục từ DLL).
+  - Chạy tay trên DB tạm LocalDB với hồ sơ A cho đúng BMR 1673,75 / TDEE 3096,44 / E 2596,44; DB tạm đã xóa.
+  - Frontend chưa đổi (task S3-03).
+  - Còn lại: Chương 3 cần chỉnh theo thiết kế mới; năm in của trích dẫn AHA/ACC/TOS cần đối chiếu; hai `PUT` đồng thời cùng ngày có thể trả 500.
