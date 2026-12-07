@@ -1,3 +1,4 @@
+using SmartMacro.Tests.Helpers;
 using AutoMapper;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
@@ -35,7 +36,7 @@ public class OptimizationServiceTests : IDisposable
 
         _mockEngine = new Mock<IMacroOptimizationEngine>();
 
-        _sut = new OptimizationService(_db, _mapper, _mockEngine.Object);
+        _sut = new OptimizationService(_db, _mapper, _mockEngine.Object, TestClock.System);
     }
 
     public void Dispose()
@@ -61,7 +62,7 @@ public class OptimizationServiceTests : IDisposable
     {
         // Arrange
         var userId = 2L;
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = TestClock.Today;
         
         var dailyTarget = new DailyTarget
         {
@@ -86,7 +87,7 @@ public class OptimizationServiceTests : IDisposable
     {
         // Arrange
         var userId = 3L;
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = TestClock.Today;
         
         var dailyTarget = new DailyTarget
         {
@@ -131,7 +132,7 @@ public class OptimizationServiceTests : IDisposable
     {
         // Arrange
         var userId = 4L;
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = TestClock.Today;
         
         var dailyTarget = new DailyTarget
         {
@@ -189,7 +190,7 @@ public class OptimizationServiceTests : IDisposable
     {
         // Arrange
         var userId = 5L;
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = TestClock.Today;
 
         var dailyTarget = new DailyTarget
         {

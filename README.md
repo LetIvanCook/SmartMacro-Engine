@@ -1,7 +1,7 @@
 # SmartMacro Engine — Constraint-Based Nutritional Optimization API
 
-![.NET](https://img.shields.io/badge/.NET-8.0-512BD4?logo=dotnet&logoColor=white)
-![C#](https://img.shields.io/badge/C%23-12-239120?logo=csharp&logoColor=white)
+![.NET](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet&logoColor=white)
+![C#](https://img.shields.io/badge/C%23-14-239120?logo=csharp&logoColor=white)
 ![SQL Server](https://img.shields.io/badge/SQL_Server-CC2927?logo=microsoftsqlserver&logoColor=white)
 ![Google OR-Tools](https://img.shields.io/badge/Google_OR--Tools-GLOP_Solver-4285F4?logo=google&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
@@ -24,22 +24,22 @@
 
 | Layer | Technology |
 |---|---|
-| **Framework** | .NET 8 / C# Web API |
-| **Database ORM** | Entity Framework Core 8 (Code-First Migrations) |
+| **Framework** | .NET 10 / C# Web API |
+| **Database ORM** | Entity Framework Core 10 (Code-First Migrations) |
 | **Database Engine** | SQL Server (via SQL Server Express / SSMS) |
 | **Security** | JWT (JSON Web Tokens) & BCrypt Password Hashing |
 | **Algorithm Engine** | Google.OrTools — GLOP Linear Solver |
 | **Object Mapping** | AutoMapper |
 | **API Documentation** | Swashbuckle (Swagger UI) |
 | **Testing** | xUnit, Moq, FluentAssertions, Coverlet (Code Coverage) |
-| **CI/CD** | GitHub Actions (.NET 8 Build → Test → Coverage Report) |
+| **CI/CD** | GitHub Actions (.NET 10 Build → Test → Coverage Report) |
 
 ---
 
 ## 🚀 Getting Started (Setup cho Dev mới)
 
 ### Yêu cầu
-- .NET 8 SDK
+- .NET 10 SDK
 - SQL Server Express (hoặc bất kỳ SQL Server instance nào)
 - `dotnet-ef` tool (đã có trong `dotnet-tools.json` — tự động restore)
 
@@ -95,7 +95,7 @@ graph TD
         end
 
         subgraph Data["Data Access Layer"]
-            DbCtx["SmartMacroDbContext<br/><i>EF Core 8 · Fluent API</i>"]
+            DbCtx["SmartMacroDbContext<br/><i>EF Core 10 · Fluent API</i>"]
         end
     end
 
@@ -182,7 +182,7 @@ SmartMacro-Engine/
 
 ### Yêu Cầu Hệ Thống
 
-- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) (v8.0+)
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) (v10.0+)
 - [SQL Server](https://www.microsoft.com/en-us/sql-server/sql-server-downloads) (Express hoặc Developer Edition)
 - Git
 
@@ -193,27 +193,33 @@ git clone https://github.com/LetIvanCook/SmartMacro-Engine.git
 cd SmartMacro-Engine
 ```
 
-### 2. Cấu Hình Database & JWT
+### 2. Cấu Hình Biến Môi Trường (`.env`) & `dotnet user-secrets`
 
-Mở file `SmartMacro.Api/appsettings.json` (hoặc tạo `appsettings.Development.json` để override) và cập nhật:
+Tuyệt đối **không commit** mật khẩu, khóa JWT thật hoặc API key vào Git.
 
-```jsonc
-{
-  "ConnectionStrings": {
-    // Thay đổi Server name phù hợp với môi trường của bạn
-    "DefaultConnection": "Server=.\\SQLEXPRESS;Database=SmartMacroEngine;Trusted_Connection=True;TrustServerCertificate=True;"
-  },
-  "Jwt": {
-    // ⚠️ QUAN TRỌNG: Thay bằng secret key riêng, tối thiểu 32 ký tự
-    "Key": "YOUR_SUPER_SECRET_KEY_AT_LEAST_32_CHARS_LONG",
-    "Issuer": "SmartMacroApi",
-    "Audience": "SmartMacroClient",
-    "ExpireDays": 30
-  }
-}
+#### a) Môi trường Local Development (`.NET User Secrets` & `appsettings.Development.json`)
+1. Tạo file cấu hình local từ file mẫu (file này đã được `.gitignore` bỏ qua):
+   ```powershell
+   Copy-Item SmartMacro.Api/appsettings.Development.example.json SmartMacro.Api/appsettings.Development.json
+   ```
+2. Lưu các khóa nhạy cảm bằng `dotnet user-secrets` (hoặc biến môi trường):
+   ```powershell
+   dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=.\SQLEXPRESS;Database=SmartMacroEngine;Trusted_Connection=True;TrustServerCertificate=True;" --project SmartMacro.Api
+   dotnet user-secrets set "Jwt:Key" "<your-jwt-secret-at-least-32-chars>" --project SmartMacro.Api
+   dotnet user-secrets set "Anthropic:ApiKey" "<your-anthropic-api-key>" --project SmartMacro.Api
+   dotnet user-secrets set "Anthropic:Model" "claude-sonnet-5-5" --project SmartMacro.Api
+   ```
+   > **Lưu ý về tên model Anthropic:** Giá trị gợi ý `claude-sonnet-5-5` trong các file cấu hình mẫu cần được xác nhận lại trên tài liệu chính thức của Anthropic (Models overview) trước khi gọi API thật.
+
+#### b) Môi trường Docker Compose (`.env`)
+Khi chạy bằng `docker compose`, copy `.env.example` thành `.env` và điền các biến bắt buộc (`docker-compose.yml` dùng `${VAR:?message}` nên sẽ báo lỗi rõ ràng nếu thiếu `SA_PASSWORD` hoặc `JWT_SECRET`):
+```powershell
+Copy-Item .env.example .env
+# Sửa SA_PASSWORD, JWT_SECRET, ANTHROPIC_API_KEY, ANTHROPIC_MODEL trong file .env
+docker compose up --build -d
 ```
 
-> **Lưu ý:** Dự án sử dụng **Code-First Approach** với EF Core Migrations. Chạy lệnh `dotnet ef database update` để tạo database tự động từ migrations. Không cần script SQL bổ sung.
+> **Lưu ý:** Dự án sử dụng **Code-First Approach** với EF Core Migrations. Chạy lệnh `dotnet tool run dotnet-ef database update --project SmartMacro.Api --startup-project SmartMacro.Api` để tạo database tự động từ migrations. Không cần script SQL bổ sung.
 
 ### 3. Restore & Chạy Ứng Dụng
 
@@ -221,7 +227,7 @@ Mở file `SmartMacro.Api/appsettings.json` (hoặc tạo `appsettings.Developme
 # Restore NuGet packages
 dotnet restore
 
-# Chạy API (mặc định: https://localhost:5001)
+# Chạy API (profile http mặc định: http://localhost:5000; profile https: https://localhost:7034)
 dotnet run --project SmartMacro.Api
 ```
 
@@ -305,7 +311,7 @@ Dự án áp dụng **Structured Testing Methodology** cho các thuật toán c�
 
 ### CI/CD Pipeline
 
-Mỗi Pull Request vào `main` tự động kích hoạt pipeline:
+Mỗi Pull Request vào `main` hoặc `develop` tự động kích hoạt pipeline (kèm job `Frontend` và `Lint PR Title`):
 
 ```
 Restore → Build (Release) → Run Tests + Coverlet Coverage → Upload Results → PR Summary Report
@@ -344,4 +350,24 @@ Dự án áp dụng quy trình GitFlow đơn giản hóa:
 3. Tạo Pull Request vào `develop` -> CI build & test tự động.
 4. Merge vào `develop` -> chuẩn bị release.
 5. Tạo Pull Request từ `develop` vào `main` -> CI build, test & tự động đóng gói Docker image push lên GHCR (`ghcr.io/letivancook/smartmacro-engine`).
+
+---
+
+## 🛠️ Local Setup — Playwright & AI Research
+
+Khi kích hoạt tính năng **AI Competitor Research** ở môi trường Local/Development, cần cài đặt browser Chromium cho Playwright:
+
+```powershell
+pwsh SmartMacro.Api/bin/Debug/net10.0/playwright.ps1 install chromium
+# Hoặc trên PowerShell 5.1 (Windows PowerShell):
+powershell -File SmartMacro.Api/bin/Debug/net10.0/playwright.ps1 install chromium
+```
+
+> **Lưu ý:**
+> - Tính năng này mặc định **TẮT** ở môi trường Production (`Research:Enabled = false`) và được bật ở `appsettings.Development.json`.
+> - API Key Anthropic được cấu hình an toàn bằng User Secrets (không commit vào source code):
+>   ```powershell
+>   cd SmartMacro.Api
+>   dotnet user-secrets set "Anthropic:ApiKey" "<your-api-key>"
+>   ```
 

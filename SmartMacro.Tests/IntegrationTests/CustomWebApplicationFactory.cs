@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -37,6 +38,17 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
                 services.Remove(dbContextDescriptor);
             }
 
+            // EF Core 9/10 registers IDbContextOptionsConfiguration<TContext> in addition to DbContextOptions<TContext>.
+            // Remove it so the SQL Server provider configured in Program.cs does not conflict with SQLite in tests.
+            var dbContextConfigDescriptors = services
+                .Where(d => d.ServiceType == typeof(IDbContextOptionsConfiguration<SmartMacroDbContext>))
+                .ToList();
+
+            foreach (var descriptor in dbContextConfigDescriptors)
+            {
+                services.Remove(descriptor);
+            }
+
             var dbConnectionDescriptor = services.SingleOrDefault(
                 d => d.ServiceType == typeof(DbConnection));
 
@@ -68,6 +80,9 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
                 {"Jwt:Issuer", "TestIssuer"},
                 {"Jwt:Audience", "TestAudience"},
                 {"Jwt:ExpireDays", "1"},
+                // Test chạy ở Development nên seeder mặc định bật; tắt để không chạy trước EnsureCreated
+                // và không làm lệch các test đếm số món. Seeder có test riêng (ReferenceDataSeederTests).
+                {"Database:SeedReferenceData", "false"},
                 {"Cors:AllowedOrigins:0", "https://app.smartmacro.example.com"},
                 {"Cors:AllowedOrigins:1", "http://localhost:3000"}
             };

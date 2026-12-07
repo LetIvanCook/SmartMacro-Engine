@@ -1,33 +1,55 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UserSecretsId>1626e355-787f-4068-988f-28c6e60be6f4</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="AutoMapper" Version="15.1.1" />
+    <PackageReference Include="AutoMapper" Version="15.1.4" />
+    <PackageReference Include="Azure.Identity" Version="1.21.0" />
     <PackageReference Include="BCrypt.Net-Next" Version="4.2.0" />
     <PackageReference Include="Google.OrTools" Version="9.15.6755" />
-    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="8.0.10" />
-    <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.14.0" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="8.0.10">
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.15" />
+    <PackageReference Include="Microsoft.Extensions.Http.Resilience" Version="10.11.0" />
+    <PackageReference Include="Microsoft.Identity.Client" Version="4.92.0" />
+    <PackageReference Include="Microsoft.Playwright" Version="1.64.1" />
+    <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.23.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="8.0.10" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="8.0.10">
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.15" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.15">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="8.0.10" />
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="10.0.15" />
     <PackageReference Include="Serilog.AspNetCore" Version="10.0.0" />
     <PackageReference Include="Serilog.Enrichers.Environment" Version="3.0.1" />
     <PackageReference Include="Serilog.Sinks.Console" Version="6.1.1" />
     <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
-    <PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="10.3.1" />
+  </ItemGroup>
+
+  <!-- Dữ liệu seed VTN-FCT 2007: nhúng vào assembly để luôn có trong gói publish (không đọc theo đường dẫn). -->
+  <ItemGroup>
+    <Content Remove="Data\Seed\vtn_fct_2007_foods.json" />
+    <EmbeddedResource Include="Data\Seed\vtn_fct_2007_foods.json" LogicalName="SmartMacro.Api.Data.Seed.vtn_fct_2007_foods.json" />
+  </ItemGroup>
+
+  <!-- Dữ liệu seed USDA (mã nội bộ SmartMacro, nguồn chưa xác định): nhúng vào assembly, tên tài nguyên cố định. -->
+  <ItemGroup>
+    <Content Remove="Data\Seed\usda_foods.json" />
+    <EmbeddedResource Include="Data\Seed\usda_foods.json" LogicalName="SmartMacro.Api.Data.Seed.usda_foods.json" />
+  </ItemGroup>
+
+  <!-- Dữ liệu MET 2024 Adult Compendium cho gợi ý bài tập: nhúng vào assembly, tên tài nguyên cố định. -->
+  <ItemGroup>
+    <Content Remove="Data\Seed\compendium_2024_adult_activities.json" />
+    <EmbeddedResource Include="Data\Seed\compendium_2024_adult_activities.json" LogicalName="SmartMacro.Api.Data.Seed.compendium_2024_adult_activities.json" />
   </ItemGroup>
 
 </Project>

@@ -20,7 +20,7 @@ public class DailyTargetResponseDto
 /// </summary>
 public class CreateDailyTargetRequestDto
 {
-    /// <summary>Ngày áp dụng target. Null = mặc định hôm nay (DateOnly.FromDateTime(DateTime.Now)).</summary>
+    /// <summary>Ngày áp dụng target. Null = mặc định hôm nay (IAppClock.Today (giờ Việt Nam)).</summary>
     public DateOnly? Date { get; set; }
     public decimal TargetKcal { get; set; }
     public decimal TargetProteinG { get; set; }

@@ -17,7 +17,7 @@ namespace SmartMacro.Api.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.10")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -167,8 +167,7 @@ namespace SmartMacro.Api.Migrations
                     b.Property<string>("FoodName")
                         .IsRequired()
                         .HasMaxLength(200)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(200)")
+                        .HasColumnType("nvarchar(200)")
                         .HasColumnName("food_name");
 
                     b.Property<bool>("IsVerified")
@@ -192,6 +191,15 @@ namespace SmartMacro.Api.Migrations
                         .HasDefaultValue("user_submitted")
                         .HasColumnName("source");
 
+                    b.Property<int?>("SourceFoodCode")
+                        .HasColumnType("int")
+                        .HasColumnName("source_food_code");
+
+                    b.Property<string>("SourceRef")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("source_ref");
+
                     b.HasKey("FoodId");
 
                     b.HasIndex("CategoryId");
@@ -203,6 +211,10 @@ namespace SmartMacro.Api.Migrations
                     b.HasIndex(new[] { "Barcode" }, "UQ_foods_barcode")
                         .IsUnique()
                         .HasFilter("([barcode] IS NOT NULL)");
+
+                    b.HasIndex(new[] { "Source", "SourceFoodCode" }, "UQ_foods_source_code")
+                        .IsUnique()
+                        .HasFilter("([source_food_code] IS NOT NULL)");
 
                     b.ToTable("foods", (string)null);
                 });
@@ -219,8 +231,7 @@ namespace SmartMacro.Api.Migrations
                     b.Property<string>("CategoryName")
                         .IsRequired()
                         .HasMaxLength(100)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(100)")
+                        .HasColumnType("nvarchar(100)")
                         .HasColumnName("category_name");
 
                     b.HasKey("CategoryId");
@@ -347,6 +358,11 @@ namespace SmartMacro.Api.Migrations
                         .HasColumnType("varchar(20)")
                         .HasColumnName("meal_slot");
 
+                    b.Property<string>("Note")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("note");
+
                     b.Property<decimal>("ProteinGSnapshot")
                         .HasColumnType("decimal(6, 2)")
                         .HasColumnName("protein_g_snapshot");
@@ -362,6 +378,8 @@ namespace SmartMacro.Api.Migrations
                     b.HasIndex("InventoryId");
 
                     b.HasIndex(new[] { "UserId", "LogDate" }, "IX_meallog_user_date");
+
+                    b.HasIndex(new[] { "UserId", "LogDate", "MealSlot" }, "IX_meallog_user_date_slot");
 
                     b.ToTable("meal_logs", (string)null);
                 });
@@ -489,8 +507,7 @@ namespace SmartMacro.Api.Migrations
 
                     b.Property<string>("FullName")
                         .HasMaxLength(150)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(150)")
+                        .HasColumnType("nvarchar(150)")
                         .HasColumnName("full_name");
 
                     b.Property<string>("GoalType")

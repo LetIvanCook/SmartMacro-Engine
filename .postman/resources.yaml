@@ -4,6 +4,6 @@ workspace:
 
 localResources:
   specs:
-    - ../SmartMacro.Api/obj/Debug/net8.0/EndpointInfo/SmartMacro.Api.json
+    - ../SmartMacro.Api/obj/Debug/net10.0/EndpointInfo/SmartMacro.Api.json
   documents:
     - ../README.md
