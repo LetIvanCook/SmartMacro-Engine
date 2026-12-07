@@ -1,0 +1,111 @@
+{
+  "source": "compendium_2024_adult",
+  "citation": "Herrmann SD, Willis EA, Ainsworth BE, Barreira TV, Hastert M, Kracht CL, Schuna Jr. JM, Cai Z, Quan M, Tudor-Locke C, Whitt-Glover MC, Jacobs DR. 2024 Adult Compendium of Physical Activities: A third update of the energy costs of human activities. Journal of Sport and Health Science, 2024;13(1):6-12. doi:10.1016/j.jshs.2023.10.010. Website: https://pacompendium.com/",
+  "verificationNote": "Mã và MET do chủ dự án đối chiếu từng dòng với pacompendium.com và gửi ngày 2026-12-07 (S3-02). Không sửa MET và không gộp hoạt động khác MET, theo yêu cầu của trang Compendium. nameVi là bản dịch mô tả; descriptionEn giữ nguyên văn để truy vết.",
+  "activities": [
+    {
+      "compendiumCode": "17190",
+      "descriptionEn": "Walking, 2.8 to 3.4 mph, level, moderate pace, firm surface",
+      "nameVi": "Đi bộ vừa phải (4,5–5,5 km/h), đường bằng",
+      "met": 3.8,
+      "category": "aerobic",
+      "sourceRef": "2024 Adult Compendium, mã 17190"
+    },
+    {
+      "compendiumCode": "17220",
+      "descriptionEn": "Walking, 4.0 to 4.4 mph (6.4 to 7.1 km/h), level, firm surface, very brisk pace",
+      "nameVi": "Đi bộ rất nhanh (6,4–7,1 km/h), đường bằng",
+      "met": 5.5,
+      "category": "aerobic",
+      "sourceRef": "2024 Adult Compendium, mã 17220"
+    },
+    {
+      "compendiumCode": "12020",
+      "descriptionEn": "Jogging, general, self-selected pace",
+      "nameVi": "Chạy bộ nhẹ, tốc độ tự chọn",
+      "met": 7.5,
+      "category": "aerobic",
+      "sourceRef": "2024 Adult Compendium, mã 12020"
+    },
+    {
+      "compendiumCode": "12030",
+      "descriptionEn": "Running, 5.0 to 5.2 mph (12 min/mile)",
+      "nameVi": "Chạy 8,0–8,4 km/h (12 phút/dặm)",
+      "met": 8.5,
+      "category": "aerobic",
+      "sourceRef": "2024 Adult Compendium, mã 12030"
+    },
+    {
+      "compendiumCode": "01010",
+      "descriptionEn": "Bicycling, <10 mph, leisure, to work or for pleasure (Taylor Code 115)",
+      "nameVi": "Đạp xe thong thả (dưới 16 km/h)",
+      "met": 4.0,
+      "category": "aerobic",
+      "sourceRef": "2024 Adult Compendium, mã 01010"
+    },
+    {
+      "compendiumCode": "01030",
+      "descriptionEn": "Bicycling, 12-13.9 mph, leisure, moderate effort",
+      "nameVi": "Đạp xe 19–22 km/h, cường độ vừa",
+      "met": 8.0,
+      "category": "aerobic",
+      "sourceRef": "2024 Adult Compendium, mã 01030"
+    },
+    {
+      "compendiumCode": "18240",
+      "descriptionEn": "Swimming laps, freestyle, slow, recreational",
+      "nameVi": "Bơi sải chậm, giải trí",
+      "met": 5.8,
+      "category": "aerobic",
+      "sourceRef": "2024 Adult Compendium, mã 18240"
+    },
+    {
+      "compendiumCode": "02068",
+      "descriptionEn": "Rope skipping exercise, general",
+      "nameVi": "Nhảy dây",
+      "met": 11.0,
+      "category": "aerobic",
+      "sourceRef": "2024 Adult Compendium, mã 02068"
+    },
+    {
+      "compendiumCode": "02054",
+      "descriptionEn": "Resistance (weight) training, multiple exercises, 8-15 reps at varied resistance",
+      "nameVi": "Tập tạ nhiều bài, 8–15 lần mỗi bài",
+      "met": 3.5,
+      "category": "strength",
+      "sourceRef": "2024 Adult Compendium, mã 02054"
+    },
+    {
+      "compendiumCode": "02022",
+      "descriptionEn": "Calisthenics (e.g., pushups, sit ups, pull-ups, lunges), moderate effort",
+      "nameVi": "Thể dục tự do (hít đất, gập bụng, kéo xà, lunge), cường độ vừa",
+      "met": 3.8,
+      "category": "strength",
+      "sourceRef": "2024 Adult Compendium, mã 02022"
+    },
+    {
+      "compendiumCode": "15030",
+      "descriptionEn": "Badminton, social singles and doubles, general",
+      "nameVi": "Cầu lông giải trí",
+      "met": 5.5,
+      "category": "aerobic",
+      "sourceRef": "2024 Adult Compendium, mã 15030"
+    },
+    {
+      "compendiumCode": "15610",
+      "descriptionEn": "Soccer, casual, general (Taylor Code 540)",
+      "nameVi": "Bóng đá thông thường",
+      "met": 7.0,
+      "category": "aerobic",
+      "sourceRef": "2024 Adult Compendium, mã 15610"
+    },
+    {
+      "compendiumCode": "17131",
+      "descriptionEn": "Stair climbing, general",
+      "nameVi": "Leo cầu thang",
+      "met": 6.8,
+      "category": "aerobic",
+      "sourceRef": "2024 Adult Compendium, mã 17131"
+    }
+  ]
+}

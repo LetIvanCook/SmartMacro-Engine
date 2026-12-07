@@ -11,6 +11,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using SmartMacro.Api.Configuration;
+using SmartMacro.Api.Data;
 using SmartMacro.Api.Engines;
 using SmartMacro.Api.Interfaces;
 using SmartMacro.Api.Models;
@@ -131,6 +132,9 @@ builder.Services.AddScoped<IInventoryService, InventoryService>();
 builder.Services.AddScoped<IDailyTargetService, DailyTargetService>();
 builder.Services.AddScoped<IMealLogService, MealLogService>();
 builder.Services.AddScoped<IBodyMetricService, BodyMetricService>();
+builder.Services.AddSingleton(_ => Compendium2024Data.Load());
+builder.Services.AddSingleton<IWorkoutSuggestionEngine, WorkoutSuggestionEngine>();
+builder.Services.AddScoped<IWorkoutSuggestionService, WorkoutSuggestionService>();
 builder.Services.AddScoped<ReferenceDataSeeder>();
 builder.Services.AddHttpClient<IClaudeService, ClaudeService>((serviceProvider, client) =>
 {
