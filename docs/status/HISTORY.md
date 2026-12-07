@@ -91,3 +91,17 @@
 - Tra nguồn trên web: 2024 Adult Compendium (PMC10818145, pacompendium.com), FAO/WHO/UNU 2004 chương 5 (Bảng 5.3 PAL), tóm tắt Mifflin 1990, WHO 2020; ngưỡng kcal giảm cân của hội đồng NHLBI 2013 mới có trích dẫn thứ cấp.
 - Thêm `docs/walkthroughs/2026-12-07_S3-01-step0.md`: hiện trạng dữ liệu, so sánh phương án (a)/(b)/(c), nguồn MET và rủi ro bản quyền, luật R0–R7 kèm ví dụ số, phác API, rủi ro, ước lượng 2 PR / khoảng 7 commit, 18 câu hỏi Q1–Q18.
 - Xác minh: build `0 Warning(s), 0 Error(s)`, `311/311` tests pass, `has-pending-model-changes` sạch; Frontend pass `lint`/`tsc`/`build`. Không đổi code, Models, migration hay frontend.
+
+
+### 2026-12-07T14:05:00+07:00 | feature/s3-02-workout-suggestions-api | S3-02
+- Backend gợi ý bài tập theo luật, 0 migration, không đổi endpoint/DTO cũ:
+  - `EnergyCalculator`: BMR Mifflin-St Jeor, tuổi, PAL, TDEE;
+  - `BodyMetricService` + `BodyMetricsController`: `/api/body-metrics/latest` và `/api/body-metrics/{date}`;
+  - `WorkoutSuggestionEngine` (luật R0–R7) + `WorkoutSuggestionService` + `WorkoutSuggestionsController`: `/api/workout-suggestions/today`.
+- Dữ liệu MET: 13 hoạt động 2024 Adult Compendium (chủ dự án đối chiếu với pacompendium.com) dạng JSON nhúng. Hằng số có nguồn ở `EnergyRuleConstants`. Thêm ADR `docs/decisions/0002-workout-suggestions.md`.
+- Sửa lỗi đánh máy "Ba hồ sơ" thành "Bốn hồ sơ" ở walkthrough S3-01 bước 0.
+- Xác minh:
+  - build `0 Warning(s), 0 Error(s)`, `424/424` tests pass, `has-pending-model-changes` sạch;
+  - `dotnet publish` có tài nguyên MET (13 mục đọc từ DLL);
+  - chạy tay trên DB tạm LocalDB với hồ sơ A cho đúng BMR 1673,75 / TDEE 3096,44 / E 2596,44; DB tạm đã xóa.
+- Frontend không đổi.
