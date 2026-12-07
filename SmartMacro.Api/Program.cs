@@ -130,6 +130,7 @@ builder.Services.AddScoped<IFoodCategoryService, FoodCategoryService>();
 builder.Services.AddScoped<IInventoryService, InventoryService>();
 builder.Services.AddScoped<IDailyTargetService, DailyTargetService>();
 builder.Services.AddScoped<IMealLogService, MealLogService>();
+builder.Services.AddScoped<IBodyMetricService, BodyMetricService>();
 builder.Services.AddScoped<ReferenceDataSeeder>();
 builder.Services.AddHttpClient<IClaudeService, ClaudeService>((serviceProvider, client) =>
 {
