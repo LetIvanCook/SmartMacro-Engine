@@ -84,3 +84,10 @@
 - Test: 32 test mới (seeder trên SQLite `EnsureCreated`, cờ khởi động, dữ liệu nhúng); `311/311` pass.
 - Tài liệu và công cụ: `tools/vtn_fct/` (script trích hai lần + kiểm tra, từ chối `pdftotext` không phải Poppler), ADR `docs/decisions/0001-vtn-fct-2007-reference-foods.md`, mục 4 trong `docs/deploy/AZURE_APP_SETTINGS.md`, walkthrough `docs/walkthroughs/2026-12-06_S2-01-step1.md`.
 - Xác minh: build `0 Warning(s), 0 Error(s)`, `has-pending-model-changes` sạch, `dotnet publish` có tài nguyên trong DLL, chạy tay Development trên DB tạm LocalDB (thêm 114 rồi không đổi 114, DB tạm đã xóa). Chưa seed lên Azure.
+
+
+### 2026-12-07T13:00:00+07:00 | docs/s3-01-survey | S3-01 bước 0
+- Khảo sát chỉ đọc cho gợi ý bài tập theo luật. Đã đọc Models, DbContext và `InitialCreate` cho hồ sơ cơ thể; `DailyTargetService`, `DashboardService`/`DashboardController`, `MealLogService` (summary); `RegisterPage.tsx`, `DashboardPlaceholderPage.tsx`, `MealLogPanel.tsx`; Chương 3 và `docs/deploy/AZURE_APP_SETTINGS.md`.
+- Tra nguồn trên web: 2024 Adult Compendium (PMC10818145, pacompendium.com), FAO/WHO/UNU 2004 chương 5 (Bảng 5.3 PAL), tóm tắt Mifflin 1990, WHO 2020; ngưỡng kcal giảm cân của hội đồng NHLBI 2013 mới có trích dẫn thứ cấp.
+- Thêm `docs/walkthroughs/2026-12-07_S3-01-step0.md`: hiện trạng dữ liệu, so sánh phương án (a)/(b)/(c), nguồn MET và rủi ro bản quyền, luật R0–R7 kèm ví dụ số, phác API, rủi ro, ước lượng 2 PR / khoảng 7 commit, 18 câu hỏi Q1–Q18.
+- Xác minh: build `0 Warning(s), 0 Error(s)`, `311/311` tests pass, `has-pending-model-changes` sạch; Frontend pass `lint`/`tsc`/`build`. Không đổi code, Models, migration hay frontend.
