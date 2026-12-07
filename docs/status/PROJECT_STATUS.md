@@ -1,12 +1,14 @@
 ---
-last_run: 2026-12-06T14:00:00+07:00
-last_commit: fix/utc-vietnam-clock
-run_type: incremental
+last_run: 2026-12-08T12:00:00+07:00
+last_commit: 9822aa3 (develop)
+run_type: release-prep (REL-01)
 health: YELLOW
 ---
 # Trạng thái dự án: SmartMacro Engine
 
 ## 1. Tóm tắt trong 5 dòng
+> **Ghi chú (REL-01, 2026-12-08):** mục 1–6 là bản khảo sát ngày 2026-10-31 và đã cũ (ví dụ: 201 test, .NET 8, nhánh `feature/scheduled-competitor-research`). Trạng thái hiện tại nằm ở các mục "Cập nhật" cuối mục 7, mới nhất là REL-01.
+
 SmartMacro Engine là hệ thống tối ưu hóa dinh dưỡng tự động dựa trên ràng buộc (Linear Programming với Google OR-Tools GLOP Solver), gồm Backend API (.NET 10 LTS / EF Core 10 / SQL Server), module AI Competitor Research (Playwright + Claude API) và Frontend React 19 + TypeScript (`SmartMacro.Web`) [ĐÃ XÁC MINH: `README.md:1-36`, `SmartMacro.Api/SmartMacro.Api.csproj:4`, `SmartMacro.Web/package.json:1-39`].
 Dự án đã hoàn tất Phase 4 (Integration & Hardening - release `v1.0.0` trên `main` ngày 2026-08-21, kèm giải quyết 4 backlog issues `#6`, `#7`, `#8`, `#9` trên `develop`), hoàn thành Sprint 1 Frontend (Auth Flow), và vừa phát triển xong tính năng AI Competitor Research tự động theo lịch trên nhánh `feature/scheduled-competitor-research` [ĐÃ XÁC MINH: `audit_report_v3.md:1-95`, commits `a2bfc8b`, `9e2b8b6`, `d23b1ec`].
 Sức khỏe hiện tại đạt mức **YELLOW**: toàn bộ lệnh build, lint, typecheck và 201/201 unit/integration tests đều PASS tuyệt đối với 0 lỗi/0 cảnh báo [ĐÃ XÁC MINH: `dotnet build`, `dotnet test`, `npm run lint`].
@@ -115,7 +117,7 @@ Việc quan trọng nhất cần làm ngay là vá các lỗ hổng dependency m
   - Xác thực JWT Access Token ngắn hạn (15 phút) + Refresh Token băm SHA256 lưu DB, có cơ chế tự động làm mới ngầm (Silent Refresh) ở Axios client phía Frontend (`SmartMacro.Web/src/api/client.ts`).
   - Tính năng AI Competitor Research mặc định tắt ở Production (`Research:Enabled = false`), bảo vệ chống SSRF hai lớp (trước khi mở trang qua `TargetUrlValidator` kiểm tra DNS/IP nội bộ + chặn chuyển hướng ngoài `AllowedHosts` ngay trong route interceptor của Playwright tại `PlaywrightPageContentFetcher.cs:72-105`), và bọc nội dung trang web trong thẻ `<competitor_page>` kèm chỉ thị chống Prompt Injection (`CompetitorResearchService.cs:63-90`).
   - Lập lịch tự động bằng `CompetitorResearchBackgroundService` (`BackgroundService` kết hợp `Channel<bool>` cho phép vừa chạy định kỳ theo `IntervalMinutes` vừa kích hoạt tức thời qua `POST /api/research/trigger`, dùng `SemaphoreSlim(1, 1)` chống chạy chồng chéo).
-- **Quy trình GitFlow & CI**: Mọi tính năng mới đi từ nhánh `feature/*` -> mở PR vào `develop` (yêu cầu pass `Build & Test (.NET 8)` và `Lint PR Title` theo chuẩn Conventional Commits) -> từ `develop` mở PR vào `main` để phát hành.
+- **Quy trình GitFlow & CI**: Mọi tính năng mới đi từ nhánh `feature/*` -> mở PR vào `develop` (yêu cầu pass `Build & Test (.NET 8)`, `Lint PR Title` theo chuẩn Conventional Commits và `Frontend`) -> từ `develop` mở PR vào `main` để phát hành (`main` yêu cầu thêm `CodeQL Security Scan`, nhánh nguồn phải cập nhật với `main` và 1 approval).
 
 ### Nơi lần làm việc cuối dừng lại
 - **Nhánh hiện tại**: `feature/scheduled-competitor-research`
@@ -174,7 +176,7 @@ Việc quan trọng nhất cần làm ngay là vá các lỗ hổng dependency m
   - **Ba database**:
     - Bản xuất 377 món USDA lấy từ **DB cũ `SmartMacroEngine`**. DB này chỉ có migration `InitialCreate` và **không phải** DB mà app dùng ở Development.
     - DB của app có 35 món (34 `system_verified`, 1 `user_submitted`), 0 USDA, còn thiếu migration `AddFoodSourceReference`.
-    - Azure có 114 VTN, 0 USDA, và không có 34 món `system_verified`.
+    - Azure (tại thời điểm S2-02) có 114 VTN, 0 USDA, và không có 34 món `system_verified`.
   - **Dữ liệu**:
     - `Data/Seed/usda_foods.json` có 377 mục. Mã là **mã nội bộ SmartMacro** (= food_id ở DB cũ); nguồn và phiên bản USDA **chưa xác định**.
     - Giữ tên 19 danh mục USDA gốc (phương án A).
@@ -195,6 +197,24 @@ Việc quan trọng nhất cần làm ngay là vá các lỗ hổng dependency m
     - DB tạm đã xóa. Frontend không đổi.
   - **Tài liệu**: ADR `docs/decisions/0003-usda-reference-foods.md` (có bảng ánh xạ 19 → 4 danh mục ở mục "Việc để sau"); mục 4 của `docs/deploy/AZURE_APP_SETTINGS.md` thành thủ tục chung cho VTN và USDA.
   - **Chưa làm**:
-    - Chưa nạp lên Azure (chủ dự án làm).
+    - Chưa nạp lên Azure trong phiên S2-02. Chủ dự án đã nạp ngày 2026-12-08 (xem REL-01).
     - Chủ dự án cần **sao lưu DB của app** trước lần chạy Development đầu tiên sau khi merge.
     - Nguồn và giấy phép bộ USDA, cũng như nguồn của 34 món `system_verified`, chưa xác định.
+
+- **Cập nhật REL-01 (`docs/rel-01-release-prep`, chuẩn bị phát hành `develop` → `main`)**:
+  - **Phạm vi**: `main` vẫn ở bản v1.0.0 (2026-08-21). `git log main..develop` có 134 commit (89 thường, 45 merge), `220 files changed`, 3 migration mới (`SupportUnicodeVietnameseColumns`, `AddMealLogNoteAndSlotIndex`, `AddFoodSourceReference`). Bản phát hành gồm FIX-01, FIX-02, P0-00, P0-01, S0-02, UPG-01, S1-01, D0-01, PR3, S2-01, S3-01, S3-02, S3-03, S2-02.
+  - **Azure (theo xác nhận của chủ dự án)**: ngày 2026-12-08 đã nạp VTN-FCT 2007 và USDA, đã tắt `Database__SeedReferenceData`. Số dòng log seed và SHA đã deploy: chưa xác định. 34 món `system_verified` chưa có trên Azure.
+  - **Kiểm tra trên `develop` (`9822aa3`)**: build `0 Warning(s)`, `446/446` test pass, `has-pending-model-changes` sạch; frontend `lint`/`tsc`/`build` exit 0 (cảnh báo chunk 535 kB > 500 kB).
+  - **CI**: check bắt buộc trên `main` là `CodeQL Security Scan`, `Build & Test (.NET 8)`, `Lint PR Title`, `Frontend` (`strict`, 1 approval); trên `develop` là `Build & Test (.NET 8)`, `Lint PR Title`, `Frontend`. Tên job `Build & Test (.NET 8)` khớp check bắt buộc dù chạy .NET 10. `deploy-azure.yml` chỉ chạy tay; Environment `production` không có quy tắc duyệt.
+  - **Git**: nhánh docs merge `origin/main` (commit LICENSE `63123c9`, nội dung giống hệt) để `develop` cập nhật với `main`.
+  - **Backlog còn lại**:
+    - `UseExceptionHandler` đứng trước `UseSerilogRequestLogging` (`Program.cs:224-225`): 404/400 bị ghi log là `Error` "500".
+    - `MealLogService.UpdateMealLogAsync` luôn tính lại snapshot từ giá trị `Food` hiện tại.
+    - Hai `PUT /api/body-metrics/{date}` đồng thời cùng ngày có thể trả 500.
+    - `UsersController` `{id}` và `GET /api/dashboard/{userId}/dashboard` không kiểm tra quyền sở hữu.
+    - 34 món `system_verified` chưa có trên Azure; nguồn của chúng và nguồn/giấy phép bộ USDA chưa xác định; ánh xạ 19 → 4 danh mục USDA (ADR 0003) để sau.
+    - Chương 3 cần chỉnh theo thiết kế mới; năm in trích dẫn AHA/ACC/TOS cần đối chiếu.
+    - Frontend chưa có test tự động; `DashboardPlaceholderPage.tsx` còn lớn; bundle > 500 kB.
+    - 7 test còn dùng `AddSingleton<IOptions<ResearchOptions>>` trong `ResearchIntegrationTests.cs`.
+    - README thiếu nhiều endpoint; `CONTRIBUTING.md` lỗi thời (cho force-push `develop`, dùng `git add .`, thiếu check `Frontend`).
+    - tzdata trên App Service Linux và trạng thái frontend trên Vercel: chưa xác định.

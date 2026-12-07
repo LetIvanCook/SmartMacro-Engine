@@ -227,7 +227,7 @@ docker compose up --build -d
 # Restore NuGet packages
 dotnet restore
 
-# Chạy API (mặc định: https://localhost:5001)
+# Chạy API (profile http mặc định: http://localhost:5000; profile https: https://localhost:7034)
 dotnet run --project SmartMacro.Api
 ```
 
@@ -311,7 +311,7 @@ Dự án áp dụng **Structured Testing Methodology** cho các thuật toán c�
 
 ### CI/CD Pipeline
 
-Mỗi Pull Request vào `main` tự động kích hoạt pipeline:
+Mỗi Pull Request vào `main` hoặc `develop` tự động kích hoạt pipeline (kèm job `Frontend` và `Lint PR Title`):
 
 ```
 Restore → Build (Release) → Run Tests + Coverlet Coverage → Upload Results → PR Summary Report

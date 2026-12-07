@@ -128,3 +128,11 @@
   - build `0 Warning(s), 0 Error(s)`, `446/446` tests pass, `has-pending-model-changes` sạch, publish đọc được 377 mục từ DLL;
   - chạy tay trên DB tạm LocalDB: DB trống thêm 114 + 328; chạy lại không đổi; DB có 377 dòng cũ nhận lại 377, thêm 0; DB có 35 món giả lập tổng 477, 35 món không đổi; DB tạm đã xóa.
 - Frontend không đổi. Chưa nạp lên Azure; chủ dự án sao lưu DB của app trước lần chạy Development đầu tiên sau khi merge.
+
+
+### 2026-12-08T12:00:00+07:00 | docs/rel-01-release-prep | REL-01
+- Chuẩn bị phát hành `develop` → `main`: `main..develop` có 134 commit (89 thường, 45 merge), `220 files changed`, 3 migration mới; `main` vẫn ở v1.0.0 (2026-08-21).
+- Theo xác nhận của chủ dự án: ngày 2026-12-08 Azure đã nạp VTN-FCT 2007 và USDA, đã tắt `Database__SeedReferenceData`; số dòng log seed và SHA đã deploy chưa xác định; 34 món `system_verified` chưa có trên Azure.
+- Merge `origin/main` (commit LICENSE `63123c9`, nội dung giống hệt) vào nhánh docs để `develop` cập nhật với `main` (`strict`).
+- Sửa tài liệu lỗi thời: front matter và ghi chú mục 1–6 của `PROJECT_STATUS.md`, check bắt buộc của GitFlow, trạng thái nạp Azure của S2-02, `AZURE_APP_SETTINGS.md` mục 4, cổng chạy API và phạm vi CI trong `README.md`.
+- Xác minh trên `develop` `9822aa3`: build `0 Warning(s), 0 Error(s)`, `446/446` tests pass, `has-pending-model-changes` sạch; frontend `lint`/`tsc`/`build` exit 0.
