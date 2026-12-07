@@ -102,7 +102,7 @@ Các bước:
 1. **Áp dụng migration trước** (mục 3), gồm `AddFoodSourceReference` (thêm cột `source_food_code`, `source_ref`). Nếu chưa có migration này, seeder lỗi; ở Production lỗi seeder được ghi log rồi ném lại, app thoát với mã `1`.
 2. Deploy bản code có seeder (workflow `deploy-azure.yml`).
 3. Azure Portal → Web App → *Environment variables* → thêm `Database__SeedReferenceData` = `true` → *Apply*. Lưu biến môi trường sẽ làm App Service khởi động lại app; nếu không, bấm *Restart* ở trang *Overview*.
-4. Kiểm tra *Log stream*. Phải có **hai** dòng, mỗi bộ dữ liệu một dòng. Với Azure hiện tại (đã có 114 món VTN từ S2-01, chưa có USDA), kỳ vọng:
+4. Kiểm tra *Log stream*. Phải có **hai** dòng, mỗi bộ dữ liệu một dòng. Với Azure tại thời điểm S2-02 (đã có 114 món VTN từ S2-01, chưa có USDA), kỳ vọng:
    `Seed dữ liệu tham chiếu vtn_fct_2007: danh mục thêm 0; món thêm 0, nhận lại 0, cập nhật 0, không đổi 114, bỏ qua 0, trùng không chèn 0, mơ hồ 0; lệch giá trị 0.`
    `Seed dữ liệu tham chiếu usda: danh mục thêm 19; món thêm 328, nhận lại 0, cập nhật 0, không đổi 0, bỏ qua 0, trùng không chèn 49, mơ hồ 0; lệch giá trị 0.`
    - DB trống hoàn toàn thì dòng VTN là `danh mục thêm 4; món thêm 114`.
@@ -116,6 +116,8 @@ Các bước:
    SELECT source, COUNT(*) FROM foods GROUP BY source;
    -- vtn_fct_2007 = 114, usda = 328; các nguồn khác giữ nguyên số trước khi seed
    ```
+
+**Trạng thái Azure**: theo xác nhận của chủ dự án, ngày 2026-12-08 đã nạp VTN-FCT 2007 và USDA và đã tắt `Database__SeedReferenceData`. Số dòng log seed thực tế và SHA đã deploy chưa được ghi lại. 34 món `system_verified` của DB local không có trên Azure. Chạy lại thủ tục này chỉ cần khi có bản dữ liệu mới.
 
 **Chạy local (Development)**: cờ mặc định bật, nên lần chạy đầu tiên sau khi kéo code mới sẽ áp migration còn thiếu rồi seed cả hai bộ dữ liệu. **Sao lưu DB trước** lần chạy đó. `docker-compose.yml` cũng đặt `Database__SeedReferenceData=true`.
 
