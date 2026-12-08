@@ -136,6 +136,8 @@ builder.Services.AddScoped<IProgressService, ProgressService>();
 builder.Services.AddSingleton(_ => Compendium2024Data.Load());
 builder.Services.AddSingleton<IWorkoutSuggestionEngine, WorkoutSuggestionEngine>();
 builder.Services.AddScoped<IWorkoutSuggestionService, WorkoutSuggestionService>();
+builder.Services.AddScoped<IWaterLogService, WaterLogService>();
+builder.Services.AddScoped<IDailyCheckinService, DailyCheckinService>();
 builder.Services.AddScoped<ReferenceDataSeeder>();
 builder.Services.AddHttpClient<IClaudeService, ClaudeService>((serviceProvider, client) =>
 {
