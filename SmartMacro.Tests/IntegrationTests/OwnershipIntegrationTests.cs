@@ -31,7 +31,7 @@ public class OwnershipIntegrationTests : IClassFixture<CustomWebApplicationFacto
             DateOfBirth = new DateOnly(1995, 6, 15),
             BiologicalSex = "female",
             ActivityLevel = "moderate",
-            GoalType = "maintain"
+            GoalType = "maintenance"
         });
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 

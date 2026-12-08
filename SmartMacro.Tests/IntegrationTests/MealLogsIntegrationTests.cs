@@ -28,7 +28,7 @@ public class MealLogsIntegrationTests : IClassFixture<CustomWebApplicationFactor
             DateOfBirth = new DateOnly(1995, 6, 15),
             BiologicalSex = "male",
             ActivityLevel = "moderate",
-            GoalType = "maintain"
+            GoalType = "maintenance"
         };
 
         var response = await client.PostAsJsonAsync("/api/auth/register", request);

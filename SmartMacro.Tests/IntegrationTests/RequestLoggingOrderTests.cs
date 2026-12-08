@@ -60,7 +60,7 @@ public class RequestLoggingOrderTests : IClassFixture<CustomWebApplicationFactor
             DateOfBirth = new DateOnly(1995, 6, 15),
             BiologicalSex = "male",
             ActivityLevel = "moderate",
-            GoalType = "maintain"
+            GoalType = "maintenance"
         });
         register.StatusCode.Should().Be(HttpStatusCode.OK);
         var auth = (await register.Content.ReadFromJsonAsync<AuthResponseDto>())!;

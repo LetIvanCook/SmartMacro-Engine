@@ -26,7 +26,7 @@ public class AuthIntegrationTests : IClassFixture<CustomWebApplicationFactory>
             FullName = "Test User",
             DateOfBirth = new DateOnly(1990, 1, 1),
             BiologicalSex = "male",
-            ActivityLevel = "active",
+            ActivityLevel = "moderate",
             GoalType = "cutting"
         };
 
@@ -53,7 +53,7 @@ public class AuthIntegrationTests : IClassFixture<CustomWebApplicationFactory>
             FullName = "Test User",
             DateOfBirth = new DateOnly(1990, 1, 1),
             BiologicalSex = "male",
-            ActivityLevel = "active",
+            ActivityLevel = "moderate",
             GoalType = "cutting"
         };
         await _client.PostAsJsonAsync("/api/auth/register", request);
@@ -76,7 +76,7 @@ public class AuthIntegrationTests : IClassFixture<CustomWebApplicationFactory>
             FullName = "Test User",
             DateOfBirth = new DateOnly(1990, 1, 1),
             BiologicalSex = "male",
-            ActivityLevel = "active",
+            ActivityLevel = "moderate",
             GoalType = "cutting"
         };
         await _client.PostAsJsonAsync("/api/auth/register", request);
@@ -109,7 +109,7 @@ public class AuthIntegrationTests : IClassFixture<CustomWebApplicationFactory>
             FullName = "Test User",
             DateOfBirth = new DateOnly(1990, 1, 1),
             BiologicalSex = "male",
-            ActivityLevel = "active",
+            ActivityLevel = "moderate",
             GoalType = "cutting"
         };
         await _client.PostAsJsonAsync("/api/auth/register", request);
@@ -149,7 +149,7 @@ public class AuthIntegrationTests : IClassFixture<CustomWebApplicationFactory>
             FullName = "Test User",
             DateOfBirth = new DateOnly(1990, 1, 1),
             BiologicalSex = "male",
-            ActivityLevel = "active",
+            ActivityLevel = "moderate",
             GoalType = "cutting"
         };
         var authResponse = await _client.PostAsJsonAsync("/api/auth/register", registerRequest);
@@ -176,7 +176,7 @@ public class AuthIntegrationTests : IClassFixture<CustomWebApplicationFactory>
             FullName = "Test User",
             DateOfBirth = new DateOnly(1990, 1, 1),
             BiologicalSex = "male",
-            ActivityLevel = "active",
+            ActivityLevel = "moderate",
             GoalType = "cutting"
         };
         var response = await _client.PostAsJsonAsync("/api/auth/register", request);
@@ -227,7 +227,7 @@ public class AuthIntegrationTests : IClassFixture<CustomWebApplicationFactory>
             FullName = "Test User",
             DateOfBirth = new DateOnly(1990, 1, 1),
             BiologicalSex = "male",
-            ActivityLevel = "active",
+            ActivityLevel = "moderate",
             GoalType = "cutting"
         };
         var response = await _client.PostAsJsonAsync("/api/auth/register", request);
