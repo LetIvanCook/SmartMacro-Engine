@@ -329,3 +329,20 @@ Việc quan trọng nhất cần làm ngay là vá các lỗ hổng dependency m
     - biểu đồ bài tập trên trang Tiến trình;
     - bài ghi khi chưa có cân nặng giữ kcal `null` vĩnh viễn (snapshot, không có endpoint sửa);
     - muốn thêm hoạt động Compendium thì chủ dự án phải đối chiếu mã và MET trước.
+
+- **Cập nhật F5 (`feature/f5-macro-recommendation`, 0 migration)**: Đề xuất mục tiêu macro (protein, chất béo, tinh bột) từ mục tiêu năng lượng E. Chỉ là gợi ý, không ghi gì vào DB.
+  - **API**: `GET /api/nutrition-targets/recommendation` (user từ JWT, luôn 200, `status` = `ok` | `insufficient_data`).
+    - E, cân nặng mới nhất, `activity_level`, `goal_type` lấy từ `IWorkoutSuggestionService.GetTodayAsync`, không tính lại. Hôm nay đã có DailyTarget thì E = `TargetKcal` của nó.
+    - Protein 0,8 g/kg (sedentary, light) hoặc 1,6 g/kg (moderate, heavy, athlete; 2,0 g/kg khi cutting), hạ xuống đúng 35% E nếu vượt; chất béo 25% E / 9; tinh bột phần còn lại / 4; cảnh báo (không chặn) khi tinh bột ngoài 45–65% E. Gam làm tròn số nguyên.
+    - Thiếu cân nặng hoặc E thì trả hướng dẫn, không trả con số.
+  - **Code**: `MacroRecommendationEngine` (hàm thuần, hằng số và nguồn trong `MacroRecommendationConstants`), `NutritionTargetService`, `NutritionTargetsController`, `MacroRecommendationDTOs`; `Program.cs` thêm 2 dòng DI. Không sửa `EnergyCalculator`, `EnergyRuleConstants`, `WorkoutSuggestionEngine`, luồng đăng ký hay đăng nhập.
+  - **Frontend**: thẻ `components/nutrition/MacroRecommendationCard.tsx` (dòng nguồn E, gam và %, ghi chú 0,8 g/kg, cảnh báo, miễn trừ).
+    - Wizard đăng ký: màn hình tóm tắt hiện thẻ nếu gọi được, lỗi thì bỏ qua.
+    - Dashboard: nút "Dùng đề xuất" (`components/targets/UseRecommendationButton.tsx`) điền sẵn form mục tiêu ngày; người dùng vẫn phải bấm lưu. `DashboardPlaceholderPage.tsx` chỉ thêm 1 import và 1 dòng JSX. Không thêm package.
+  - **Tài liệu**: ADR `docs/decisions/0007-macro-recommendation.md`.
+  - **Kiểm tra**: build `0 Warning(s)`; `720/720` test pass (692 trên `develop` + 28); `has-pending-model-changes` sạch; frontend `lint`/`tsc`/`build` exit 0, bundle chính 579,78 kB. Chạy tay trên DB tạm LocalDB `SmartMacroF5Check_20261208223502` (API) và Edge headless (wizard 1400px và 390px, nút "Dùng đề xuất", API lỗi thì bỏ qua thẻ): 28 PASS, 0 FAIL. DB tạm đã xóa.
+  - **Azure**: không có migration; chỉ cần deploy code.
+  - **Backlog mới**:
+    - trích dẫn đầy đủ (tên văn bản, năm) cho khuyến nghị chất béo 25% của Bộ Y tế và năm in tài liệu DRI của IOM;
+    - protein dưới 10% E (0,8 g/kg với E cao) chưa có cảnh báo;
+    - tuổi ngoài 19–59 cho E = null nên không có đề xuất macro.
