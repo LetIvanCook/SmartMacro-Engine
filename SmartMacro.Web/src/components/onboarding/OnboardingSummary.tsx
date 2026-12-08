@@ -1,6 +1,8 @@
 import { AlertTriangle, ArrowRight, CheckCircle2 } from "lucide-react";
 import type { InitialBodyMetricResult } from "../../api/onboarding.api";
 import type { WorkoutSuggestionResponseDto } from "../../types/workout.types";
+import type { MacroRecommendationResponseDto } from "../../types/nutrition.types";
+import { MacroRecommendationCard } from "../nutrition/MacroRecommendationCard";
 import { Button } from "../ui/button";
 
 interface OnboardingSummaryProps {
@@ -8,6 +10,8 @@ interface OnboardingSummaryProps {
   bodyMetric: InitialBodyMetricResult;
   /** null khi không lưu được số đo hoặc không tải được gợi ý: chỉ hiện phần tài khoản. */
   suggestion: WorkoutSuggestionResponseDto | null;
+  /** Đề xuất macro (F5); null khi không tải được: bỏ qua phần này. */
+  recommendation: MacroRecommendationResponseDto | null;
   onContinue: () => void;
 }
 
@@ -35,7 +39,13 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
  * Màn hình sau khi tạo tài khoản. Mọi con số lấy nguyên từ GET /api/workout-suggestions/today
  * (máy chủ tính BMR Mifflin-St Jeor, PAL, TDEE); frontend không tính lại.
  */
-export function OnboardingSummary({ fullName, bodyMetric, suggestion, onContinue }: OnboardingSummaryProps) {
+export function OnboardingSummary({
+  fullName,
+  bodyMetric,
+  suggestion,
+  recommendation,
+  onContinue,
+}: OnboardingSummaryProps) {
   return (
     <div className="space-y-4" data-testid="onboarding-summary">
       <div className="flex items-start gap-3">
@@ -82,6 +92,18 @@ export function OnboardingSummary({ fullName, bodyMetric, suggestion, onContinue
             <p className="text-xs text-amber-300/90">{suggestion.notApplicableReason}</p>
           )}
           <p className="text-[11px] leading-snug text-slate-500">{suggestion.disclaimer}</p>
+        </div>
+      )}
+
+      {recommendation && (
+        <div className="space-y-2 rounded-xl border border-slate-800 bg-slate-950/40 p-3">
+          <h3 className="text-sm font-semibold text-slate-100">Đề xuất macro mỗi ngày</h3>
+          <MacroRecommendationCard recommendation={recommendation} />
+          {recommendation.status === "ok" && (
+            <p className="text-[11px] leading-snug text-slate-500">
+              Đây chỉ là gợi ý. Bạn có thể dùng nút "Dùng đề xuất" trong form mục tiêu ngày trên trang chính.
+            </p>
+          )}
         </div>
       )}
 
