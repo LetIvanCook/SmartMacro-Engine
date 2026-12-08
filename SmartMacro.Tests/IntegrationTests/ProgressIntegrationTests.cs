@@ -173,6 +173,111 @@ public class ProgressIntegrationTests : IClassFixture<CustomWebApplicationFactor
         }
     }
 
+    // ── Nước, bước chân, giấc ngủ (F1b) ─────────────────────────────
+
+    private static async Task DrinkAsync(HttpClient client, DateOnly date, int amountMl)
+    {
+        var resp = await client.PostAsJsonAsync(
+            "/api/water-logs", new CreateWaterLogRequestDto { AmountMl = amountMl, LogDate = date });
+        resp.StatusCode.Should().Be(HttpStatusCode.Created);
+    }
+
+    private static async Task CheckinAsync(HttpClient client, DateOnly date, int? steps, int? sleepMinutes)
+    {
+        var resp = await client.PutAsJsonAsync(
+            $"/api/daily-checkins/{date:yyyy-MM-dd}",
+            new DailyCheckinUpsertRequestDto { Steps = steps, SleepMinutes = sleepMinutes });
+        resp.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Theory]
+    [InlineData("water")]
+    [InlineData("steps")]
+    [InlineData("sleep")]
+    public async Task GetProgress_DailyLogMetrics_WithoutToken_Returns401(string metric)
+    {
+        var client = _factory.CreateClient();
+
+        var response = await client.GetAsync($"/api/progress?metric={metric}&days=7");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task GetProgress_InvalidMetric_ListsAllSixValues()
+    {
+        var client = await CreateAuthenticatedClientAsync();
+
+        var response = await client.GetAsync("/api/progress?metric=foo&days=7");
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        problem!.Detail.Should().Contain("calories, macros, weight, water, steps, sleep");
+    }
+
+    [Fact]
+    public async Task GetProgress_DailyLogMetrics_ReturnOwnDataEnteredThroughApi()
+    {
+        var client = await CreateAuthenticatedClientAsync();
+        var today = TestClock.Today;
+
+        await DrinkAsync(client, today.AddDays(-2), 250);
+        await DrinkAsync(client, today.AddDays(-2), 500);
+        await DrinkAsync(client, today, 300);
+        await CheckinAsync(client, today.AddDays(-2), steps: 8000, sleepMinutes: 440);
+        await CheckinAsync(client, today.AddDays(-1), steps: 6000, sleepMinutes: null);
+        await CheckinAsync(client, today, steps: 1000, sleepMinutes: 480);
+
+        var water = await client.GetFromJsonAsync<ProgressResponseDto>("/api/progress?metric=water&days=7");
+        var steps = await client.GetFromJsonAsync<ProgressResponseDto>("/api/progress?metric=steps&days=7");
+        var sleep = await client.GetFromJsonAsync<ProgressResponseDto>("/api/progress?metric=sleep&days=7");
+
+        water!.Metric.Should().Be("water");
+        var waterSeries = water.Series.Single();
+        waterSeries.Points.Select(p => p.Value).Should().Equal(null, null, null, null, 750m, null, 300m);
+        waterSeries.Summary.Average.Should().Be(750m);
+        waterSeries.Summary.DaysWithData.Should().Be(1);
+        waterSeries.Summary.ExcludesToday.Should().BeTrue();
+
+        var stepsSeries = steps!.Series.Single();
+        stepsSeries.Points.Select(p => p.Value).Should().Equal(null, null, null, null, 8000m, 6000m, 1000m);
+        stepsSeries.Summary.Average.Should().Be(7000m);
+        stepsSeries.Summary.DaysWithData.Should().Be(2);
+        stepsSeries.Summary.ExcludesToday.Should().BeTrue();
+
+        var sleepSeries = sleep!.Series.Single();
+        sleepSeries.Points.Select(p => p.Value).Should().Equal(null, null, null, null, 7.33m, null, 8m);
+        sleepSeries.Summary.Average.Should().Be(7.67m); // (7,33 + 8) / 2 = 7,665 → 7,67
+        sleepSeries.Summary.DaysWithData.Should().Be(2);
+        sleepSeries.Summary.ExcludesToday.Should().BeFalse();
+
+        foreach (var series in new[] { waterSeries, stepsSeries, sleepSeries })
+        {
+            series.Target.Should().BeNull();
+            series.Summary.DaysWithTarget.Should().Be(0);
+            series.Summary.DaysWithinTarget.Should().BeNull();
+        }
+    }
+
+    [Fact]
+    public async Task GetProgress_DailyLogMetrics_OtherUserCannotSeeData()
+    {
+        var owner = await CreateAuthenticatedClientAsync();
+        var yesterday = TestClock.Today.AddDays(-1);
+        await DrinkAsync(owner, yesterday, 600);
+        await CheckinAsync(owner, yesterday, steps: 9000, sleepMinutes: 450);
+
+        var other = await CreateAuthenticatedClientAsync();
+
+        foreach (var metric in new[] { "water", "steps", "sleep" })
+        {
+            var result = await other.GetFromJsonAsync<ProgressResponseDto>($"/api/progress?metric={metric}&days=30");
+            var series = result!.Series.Single();
+            series.Points.Should().HaveCount(30).And.OnlyContain(p => p.Value == null);
+            series.Summary.DaysWithData.Should().Be(0);
+        }
+    }
+
     [Fact]
     public async Task GetProgress_Weight_ReturnsRecordedWeights()
     {

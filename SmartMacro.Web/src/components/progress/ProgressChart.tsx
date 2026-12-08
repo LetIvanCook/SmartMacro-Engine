@@ -21,6 +21,9 @@ type ChartRow = Record<string, string | number | null>;
 
 const TARGET_SUFFIX = "__target";
 
+/** Chỉ số vẽ dạng cột; macros và cân nặng vẽ đường. */
+const BAR_METRICS: ReadonlySet<ProgressMetric> = new Set(["calories", "water", "steps", "sleep"]);
+
 /** Gộp các series thành một hàng mỗi ngày: { date, kcal, kcal__target, ... }. */
 function toRows(series: ProgressSeriesDto[]): ChartRow[] {
   const first = series[0];
@@ -75,7 +78,7 @@ export function ProgressChart({ metric, series }: ProgressChartProps) {
 
           {series.map((s) => {
             const meta = getSeriesMeta(s.key);
-            return metric === "calories" ? (
+            return BAR_METRICS.has(metric) ? (
               <Bar
                 key={s.key}
                 dataKey={s.key}

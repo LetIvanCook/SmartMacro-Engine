@@ -179,6 +179,10 @@
 - Frontend: thẻ "Nhật Ký Hằng Ngày (nhập tay)" trên tab tổng quan; `DashboardPlaceholderPage.tsx` chỉ thêm 1 import và 1 dòng JSX. ADR `docs/decisions/0005-daily-log.md`.
 - Xác minh: build `0 Warning(s), 0 Error(s)`, `565/565` tests pass (thêm 51), `has-pending-model-changes` sạch; frontend `lint`/`tsc`/`build` exit 0; chạy tay trên LocalDB tạm (từ đầu + nâng cấp từ `AddFoodSourceReference` có dữ liệu bằng script idempotent): 38 PASS, 0 FAIL; giao diện Edge headless: 21 PASS, 0 FAIL; DB tạm đã xóa. Chưa áp lên Azure.
 
+### 2026-12-08T14:20:00+07:00 | feature/f1b-progress-daily | F1b
+- `GET /api/progress` nhận thêm `metric=water|steps|sleep` từ `water_logs` và `daily_checkins`; không mục tiêu, ngày chưa nhập là `null`; nước/bước không tính hôm nay, giấc ngủ có tính. Không đổi schema, không thêm package, không đổi DTO hay 3 chỉ số cũ.
+- Tab "Tiến trình": thêm 3 lựa chọn vẽ cột, ghi chú dữ liệu nhập tay, trung bình giấc ngủ dạng giờ + phút. ADR `docs/decisions/0004-progress-api.md` thêm mục 4.
+- Xác minh: build `0 Warning(s), 0 Error(s)`, `609/609` tests pass (thêm 20), `has-pending-model-changes` sạch; frontend `lint`/`tsc`/`build` exit 0; `npm test` CHƯA CHẠY (chưa có script); chạy tay trên DB tạm LocalDB `SmartMacroF1bCheck_20261208140915` và Edge headless: 36 PASS, 0 FAIL; DB tạm đã xóa.
 
 ### 2026-12-08T14:25:00+07:00 | feature/f3-exercise-log | F3
 - Thêm nhật ký bài tập Cardio và Strength, migration `AddExerciseLogs` chỉ thêm 2 bảng `exercise_logs` và `exercise_sets` (FK `ON DELETE CASCADE`, không CHECK, không đổi `users` hay `activity_logs`).

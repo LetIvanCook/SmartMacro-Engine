@@ -88,3 +88,42 @@ Một ngày "đạt" khi |giá trị − mục tiêu của ngày đó| ≤ 10% �
 - Ngày hôm nay của calories/macros vẫn được vẽ dù là giá trị dở dang; người xem cần đọc chú thích.
 - Chưa có cân nặng mục tiêu, nên series `weight_kg` không có đường mục tiêu và không có "đạt X/Y ngày".
 - Frontend chưa có test tự động (repo chưa cài Vitest); phần giao diện được kiểm bằng Edge headless trong walkthrough F1.
+
+## 4. Cập nhật F1b (2026-12-08): thêm nước, bước chân, giấc ngủ
+
+Liên quan: `0005-daily-log.md` (nguồn dữ liệu), `docs/walkthroughs/2026-12-08_F1b.md`. Các mục 1–3 giữ nguyên làm hồ sơ F1; mục này bổ sung cho ba chỉ số mới, và giải quyết việc để sau đã ghi ở mục 4 của ADR nhật ký hằng ngày.
+
+### 4.1. API và dữ liệu
+
+`metric` nhận thêm `water`, `steps`, `sleep` (tổng cộng 6 giá trị; thông báo 400 liệt kê đủ cả 6). `days`, phân quyền, cấu trúc DTO và hành vi của `calories`, `macros`, `weight` không đổi. Không đổi schema.
+
+| `metric` | `Key` | `Unit` | Giá trị của ngày D | `Value = null` khi | Thống kê tính hôm nay |
+|---|---|---|---|---|---|
+| `water` | `water_ml` | `ml` | Tổng `water_logs.amount_ml` của D | D không có lần uống nào | Không |
+| `steps` | `steps` | `bước` | `daily_checkins.steps` của D | Không có dòng, hoặc `steps` null | Không |
+| `sleep` | `sleep_hours` | `giờ` | `sleep_minutes / 60`, làm tròn 2 chữ số AwayFromZero | Không có dòng, hoặc `sleep_minutes` null | **Có** |
+
+- Giá trị 0 do người dùng nhập là `0`, khác với `null` (cùng quy ước mục 2.3).
+- Giấc ngủ được ghi cho **ngày thức dậy** (quy ước F2), nên không dời ngày khi đọc.
+- **Hôm nay:** nước và bước chân còn cộng dồn trong ngày nên bị loại khỏi thống kê (`ExcludesToday = true`), giống calories. Giờ ngủ đêm qua đã xong nên được tính (`ExcludesToday = false`), giống cân nặng.
+- **Không có mục tiêu:** `Target = null` ở series và mọi điểm, `DaysWithTarget = 0`, `DaysWithinTarget = null`. Chưa có nguồn khoa học đã xác minh để đặt mục tiêu (ADR nhật ký hằng ngày, mục 1). `TolerancePercent` vẫn trả 10 vì là trường có sẵn của DTO, giao diện không dùng.
+- Mỗi chỉ số đúng **một truy vấn**, lọc theo user id lấy từ JWT và khoảng `[From, To]`.
+
+### 4.2. Cộng nước trên SQL, khác cách cộng calories
+
+Nước được cộng bằng `GROUP BY log_date` + `SUM(amount_ml)` ngay trên SQL, trong khi calories/macros cộng trong bộ nhớ (mục 2.4).
+
+- Calories/macros cộng các cột `decimal` rồi làm tròn, và phải khớp tuyệt đối với `MealLogService.GetDailySummaryAsync`, nơi cộng trong bộ nhớ. Cộng cùng một cách là để hai nơi không bao giờ lệch nhau.
+- `amount_ml` là **số nguyên**: tổng trên SQL là chính xác, không có bước làm tròn nào. Cộng trên SQL chỉ trả tối đa một dòng mỗi ngày, trong khi số lần uống mỗi ngày không bị giới hạn.
+
+### 4.3. Giao diện
+
+- Bộ chọn chỉ số có thêm "Nước", "Bước chân", "Giấc ngủ" và được cho xuống dòng để vừa màn hình 390px. Cả ba vẽ cột.
+- Thẻ tóm tắt chỉ có trung bình và số ngày có dữ liệu, không có "Mục tiêu hiện tại" hay "đạt X/Y ngày".
+- Ghi chú dưới biểu đồ nói rõ đây là dữ liệu nhập tay; với giấc ngủ thêm câu "Giờ ngủ tính cho ngày thức dậy".
+- **Giấc ngủ:** thẻ tóm tắt đổi trung bình từ giờ thập phân sang giờ + phút, làm tròn đến phút (7,33 → "7 giờ 20 phút"). Trục và tooltip giữ 1 chữ số thập phân ("7,3 giờ"). API không đổi.
+
+### 4.4. Hệ quả
+
+- `Average` của giấc ngủ là trung bình của các **giá trị ngày đã làm tròn 2 chữ số**, giống mọi series khác. Vì vậy số phút hiển thị có thể lệch 1 phút so với trung bình tính thẳng từ phút. Ví dụ hai đêm 440 và 441 phút: giao diện hiện 7 giờ 20 phút, trung bình theo phút là 440,5.
+- Ba chỉ số mới đọc `water_logs` và `daily_checkins`, nên cần migration `AddDailyLogs`. Theo xác nhận của chủ dự án ngày 2026-12-08, Azure đã có migration này (F2 đã deploy).
