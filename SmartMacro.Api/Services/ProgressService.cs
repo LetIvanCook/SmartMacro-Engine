@@ -6,7 +6,7 @@ using SmartMacro.Api.Models;
 namespace SmartMacro.Api.Services;
 
 /// <summary>
-/// Tiến trình theo ngày (F1): calories, macros, weight. Chỉ đọc, không đổi schema.
+/// Tiến trình theo ngày: calories, macros, weight (F1) và water, steps, sleep (F1b). Chỉ đọc, không đổi schema.
 /// Quy ước (ADR docs/decisions/0004-progress-api.md):
 ///   - Khoảng ngày kết thúc ở IAppClock.Today (giờ Việt Nam), mỗi ngày một điểm.
 ///   - Ngày không có dữ liệu có Value = null (không phải 0).
@@ -14,12 +14,17 @@ namespace SmartMacro.Api.Services;
 ///     cộng các cột snapshot của meal_logs theo (user, log_date), làm tròn 2 chữ số AwayFromZero.
 ///   - Mục tiêu hiệu lực của ngày D = DailyTarget có TargetDate lớn nhất mà ≤ D.
 ///   - Calories/macros không tính hôm nay (ngày chưa kết thúc) vào thống kê; weight có tính.
+///   - Water/steps/sleep là dữ liệu nhập tay (F2), không có mục tiêu. Water/steps không tính hôm nay;
+///     sleep có tính, vì giờ ngủ được ghi cho ngày thức dậy nên giấc đêm qua đã xong.
 /// </summary>
 public class ProgressService : IProgressService
 {
     public const string MetricCalories = "calories";
     public const string MetricMacros = "macros";
     public const string MetricWeight = "weight";
+    public const string MetricWater = "water";
+    public const string MetricSteps = "steps";
+    public const string MetricSleep = "sleep";
 
     public static readonly int[] AllowedDays = [7, 30, 90];
 
@@ -52,7 +57,10 @@ public class ProgressService : IProgressService
         {
             MetricCalories => await BuildIntakeSeriesAsync(userId, dates, [IntakeSeries.Kcal]),
             MetricMacros => await BuildIntakeSeriesAsync(userId, dates, [IntakeSeries.Protein, IntakeSeries.Carbs, IntakeSeries.Fat]),
-            _ => [await BuildWeightSeriesAsync(userId, dates)]
+            MetricWeight => [await BuildWeightSeriesAsync(userId, dates)],
+            MetricWater => [await BuildWaterSeriesAsync(userId, dates)],
+            MetricSteps => [await BuildStepsSeriesAsync(userId, dates)],
+            _ => [await BuildSleepSeriesAsync(userId, dates)]
         };
 
         return new ProgressResponseDto
@@ -151,6 +159,78 @@ public class ProgressService : IProgressService
     }
 
     // ──────────────────────────────────────────────────────────────
+    // Water (water_logs, nhiều dòng mỗi ngày)
+    // ──────────────────────────────────────────────────────────────
+
+    private async Task<ProgressSeriesDto> BuildWaterSeriesAsync(long userId, List<DateOnly> dates)
+    {
+        var from = dates[0];
+        var to = dates[^1];
+
+        // amount_ml là số nguyên nên cộng ngay trên SQL: không có bước làm tròn nào cần khớp
+        // với nơi khác (khác calories/macros, xem ADR 0004).
+        var totalsByDate = await _db.WaterLogs
+            .AsNoTracking()
+            .Where(w => w.UserId == userId && w.LogDate >= from && w.LogDate <= to)
+            .GroupBy(w => w.LogDate)
+            .Select(g => new { Date = g.Key, TotalMl = g.Sum(w => w.AmountMl) })
+            .ToDictionaryAsync(x => x.Date, x => x.TotalMl);
+
+        return BuildSeries(
+            "water_ml",
+            "ml",
+            dates,
+            valueOf: d => totalsByDate.TryGetValue(d, out var total) ? total : null,
+            targetOf: _ => null,
+            excludeLastDay: true);
+    }
+
+    // ──────────────────────────────────────────────────────────────
+    // Steps / sleep (daily_checkins, tối đa một dòng mỗi (user, ngày))
+    // ──────────────────────────────────────────────────────────────
+
+    private async Task<ProgressSeriesDto> BuildStepsSeriesAsync(long userId, List<DateOnly> dates)
+    {
+        var from = dates[0];
+        var to = dates[^1];
+
+        var stepsByDate = await _db.DailyCheckins
+            .AsNoTracking()
+            .Where(c => c.UserId == userId && c.CheckinDate >= from && c.CheckinDate <= to)
+            .ToDictionaryAsync(c => c.CheckinDate, c => c.Steps);
+
+        return BuildSeries(
+            "steps",
+            "bước",
+            dates,
+            valueOf: d => stepsByDate.TryGetValue(d, out var steps) ? steps : null,
+            targetOf: _ => null,
+            excludeLastDay: true);
+    }
+
+    private async Task<ProgressSeriesDto> BuildSleepSeriesAsync(long userId, List<DateOnly> dates)
+    {
+        var from = dates[0];
+        var to = dates[^1];
+
+        var minutesByDate = await _db.DailyCheckins
+            .AsNoTracking()
+            .Where(c => c.UserId == userId && c.CheckinDate >= from && c.CheckinDate <= to)
+            .ToDictionaryAsync(c => c.CheckinDate, c => c.SleepMinutes);
+
+        // checkin_date là ngày thức dậy (F2) nên không cần dời ngày. Hôm nay được tính.
+        return BuildSeries(
+            "sleep_hours",
+            "giờ",
+            dates,
+            valueOf: d => minutesByDate.TryGetValue(d, out var minutes) && minutes is { } m
+                ? Round2(m / 60m)
+                : null,
+            targetOf: _ => null,
+            excludeLastDay: false);
+    }
+
+    // ──────────────────────────────────────────────────────────────
     // Helpers thuần (không truy cập DB)
     // ──────────────────────────────────────────────────────────────
 
@@ -192,7 +272,8 @@ public class ProgressService : IProgressService
             .Select(d => new ProgressPointDto { Date = d, Value = valueOf(d), Target = targetOf(d) })
             .ToList();
 
-        // Ngày cuối khoảng là hôm nay. Với calories/macros, hôm nay chưa kết thúc nên không tính.
+        // Ngày cuối khoảng là hôm nay. Chỉ số còn đang cộng dồn trong ngày (calories, macros, water,
+        // steps) không tính hôm nay vào thống kê.
         var counted = (excludeLastDay ? points.Take(points.Count - 1) : points)
             .Where(p => p.Value is not null)
             .ToList();
@@ -223,8 +304,12 @@ public class ProgressService : IProgressService
     {
         var normalized = metric?.Trim().ToLowerInvariant();
 
-        if (normalized is not (MetricCalories or MetricMacros or MetricWeight))
-            throw new ArgumentException("Chỉ số (metric) không hợp lệ. Chỉ chấp nhận: calories, macros, weight.");
+        if (normalized is not (MetricCalories or MetricMacros or MetricWeight
+            or MetricWater or MetricSteps or MetricSleep))
+        {
+            throw new ArgumentException(
+                "Chỉ số (metric) không hợp lệ. Chỉ chấp nhận: calories, macros, weight, water, steps, sleep.");
+        }
 
         return normalized;
     }
