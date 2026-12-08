@@ -138,6 +138,7 @@ builder.Services.AddSingleton<IWorkoutSuggestionEngine, WorkoutSuggestionEngine>
 builder.Services.AddScoped<IWorkoutSuggestionService, WorkoutSuggestionService>();
 builder.Services.AddScoped<IWaterLogService, WaterLogService>();
 builder.Services.AddScoped<IDailyCheckinService, DailyCheckinService>();
+builder.Services.AddScoped<IExerciseLogService, ExerciseLogService>();
 builder.Services.AddScoped<ReferenceDataSeeder>();
 builder.Services.AddHttpClient<IClaudeService, ClaudeService>((serviceProvider, client) =>
 {
