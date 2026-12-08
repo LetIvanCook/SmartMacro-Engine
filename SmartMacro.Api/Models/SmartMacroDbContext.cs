@@ -39,6 +39,10 @@ public partial class SmartMacroDbContext : DbContext
 
     public virtual DbSet<RefreshToken> RefreshTokens { get; set; }
 
+    public virtual DbSet<WaterLog> WaterLogs { get; set; }
+
+    public virtual DbSet<DailyCheckin> DailyCheckins { get; set; }
+
     //protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     //    => optionsBuilder.UseSqlServer("Name=ConnectionStrings:DefaultConnection");
 
@@ -490,6 +494,59 @@ public partial class SmartMacroDbContext : DbContext
             entity.HasOne(d => d.User).WithMany(p => p.UserTrainingSchedules)
                 .HasForeignKey(d => d.UserId)
                 .HasConstraintName("FK_schedule_user");
+        });
+
+        // F2 (ADR 0005): hai bảng mới, không có navigation trên User nên bảng users không đổi.
+        // FK tới users dùng CASCADE như mọi bảng thuộc user khác. Giới hạn giá trị kiểm trong service (repo không dùng CHECK).
+        modelBuilder.Entity<WaterLog>(entity =>
+        {
+            entity.HasKey(e => e.WaterLogId);
+
+            entity.ToTable("water_logs");
+
+            entity.HasIndex(e => new { e.UserId, e.LogDate }, "IX_water_user_date");
+
+            entity.Property(e => e.WaterLogId).HasColumnName("water_log_id");
+            entity.Property(e => e.UserId).HasColumnName("user_id");
+            entity.Property(e => e.LogDate).HasColumnName("log_date");
+            entity.Property(e => e.AmountMl).HasColumnName("amount_ml");
+            entity.Property(e => e.CreatedAt)
+                .HasPrecision(3)
+                .HasDefaultValueSql("(sysdatetime())")
+                .HasColumnName("created_at");
+
+            entity.HasOne<User>().WithMany()
+                .HasForeignKey(d => d.UserId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("FK_water_user");
+        });
+
+        modelBuilder.Entity<DailyCheckin>(entity =>
+        {
+            entity.HasKey(e => e.CheckinId);
+
+            entity.ToTable("daily_checkins");
+
+            entity.HasIndex(e => new { e.UserId, e.CheckinDate }, "UQ_daily_checkins_user_date").IsUnique();
+
+            entity.Property(e => e.CheckinId).HasColumnName("checkin_id");
+            entity.Property(e => e.UserId).HasColumnName("user_id");
+            entity.Property(e => e.CheckinDate).HasColumnName("checkin_date");
+            entity.Property(e => e.Steps).HasColumnName("steps");
+            entity.Property(e => e.SleepMinutes).HasColumnName("sleep_minutes");
+            entity.Property(e => e.CreatedAt)
+                .HasPrecision(3)
+                .HasDefaultValueSql("(sysdatetime())")
+                .HasColumnName("created_at");
+            entity.Property(e => e.UpdatedAt)
+                .HasPrecision(3)
+                .HasDefaultValueSql("(sysdatetime())")
+                .HasColumnName("updated_at");
+
+            entity.HasOne<User>().WithMany()
+                .HasForeignKey(d => d.UserId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("FK_daily_checkins_user");
         });
 
         OnModelCreatingPartial(modelBuilder);

@@ -247,6 +247,7 @@ Việc quan trọng nhất cần làm ngay là vá các lỗ hổng dependency m
     - `GlobalExceptionHandler` trả `ProblemDetails` với Content-Type `application/json` thay vì `application/problem+json`;
     - README chưa liệt kê `/api/progress`, cũng như nhiều endpoint khác.
 
+
 - **Cập nhật F4 (`feature/f4-onboarding`, 0 migration)**: Wizard đăng ký 4 bước và whitelist hồ sơ khi đăng ký.
   - **Backend**: `POST /api/auth/register` kiểm tra `biologicalSex` (`male`/`female`), `activityLevel` (5 khóa của `PalByActivityLevel`) và `goalType` (`GoalTypes`), lấy từ `EnergyRuleConstants`.
     - Giá trị được chuẩn hóa (trim, chữ thường) rồi mới lưu.
@@ -268,3 +269,21 @@ Việc quan trọng nhất cần làm ngay là vá các lỗ hổng dependency m
     - nút "Đăng xuất" ở màn hình hẹp chỉ có biểu tượng, không có `title` hay `aria-label` (`DashboardPlaceholderPage.tsx`);
     - việc thử lại với ngày hôm trước dựa vào chữ "tương lai" trong thông điệp của `BodyMetricService`;
     - Chương 3 vẫn dùng tập giá trị khác code (`very_active`, `cut`/`maintain`/`bulk`/`recomp`).
+
+- **Cập nhật F2 (`feature/f2-daily-log`, 1 migration `AddDailyLogs`)**: Nhật ký hằng ngày nhập tay gồm nước uống, bước chân và giờ ngủ.
+  - **Schema** (chỉ thêm 2 bảng, FK tới `users` dùng `ON DELETE CASCADE` như các bảng thuộc user khác, không có CHECK):
+    - `water_logs`: mỗi lần uống một dòng; index `IX_water_user_date`;
+    - `daily_checkins`: một dòng mỗi người mỗi ngày (`steps`, `sleep_minutes` cho phép null); unique `UQ_daily_checkins_user_date`.
+  - **API** (user lấy từ JWT, ngày theo `IAppClock`, ngày tương lai trả 400 ở mọi endpoint):
+    - `GET`/`POST /api/water-logs`, `DELETE /api/water-logs/{id}` (của người khác trả 404);
+    - `GET /api/daily-checkins`, `PUT /api/daily-checkins/{date}` (ghi đè cả hai trường; cả hai `null` là xóa dữ liệu ngày, trả 200).
+    - Giới hạn (lựa chọn thiết kế): mỗi lần uống 1–5000 ml, bước 0–100000, ngủ 0–1440 phút. Giờ ngủ tính cho ngày thức dậy.
+  - **Frontend**: thẻ "Nhật Ký Hằng Ngày (nhập tay)" dưới gợi ý bài tập ở tab tổng quan (`components/dashboard/DailyLogPanel.tsx`, `WaterLogSection.tsx`, `DailyCheckinForm.tsx`). Placeholder chỉ thêm 1 import và 1 dòng JSX. Không có mục tiêu nước.
+  - **Tài liệu**: ADR `docs/decisions/0005-daily-log.md`; script SQL idempotent và các bước deploy Azure ở `docs/walkthroughs/2026-12-08_F2.md`.
+  - **Kiểm tra**: build `0 Warning(s)`; `565/565` test pass (thêm 51); `has-pending-model-changes` sạch; frontend `lint`/`tsc`/`build` exit 0. Chạy tay trên LocalDB tạm (migrate từ đầu, và nâng cấp DB đang ở `AddFoodSourceReference` có dữ liệu bằng script idempotent): 38 PASS, 0 FAIL, dữ liệu cũ không đổi. Kiểm giao diện bằng Edge headless: 21 PASS, 0 FAIL. DB tạm đã xóa.
+  - **Azure**: chưa áp migration. Chủ dự án cần chạy script SQL **trước** khi deploy code.
+  - **Backlog mới**:
+    - hai `PUT /api/daily-checkins/{date}` đồng thời cho cùng một ngày có thể trả 500 (giống `body-metrics`);
+    - biểu đồ nước/bước/ngủ trên trang Tiến trình (nhiệm vụ sau);
+    - script **không idempotent** do EF sinh cho `AddFoodSourceReference` lỗi khi chạy nguyên batch bằng `sqlcmd` (`Invalid column name 'source_food_code'`), vì `ALTER TABLE ADD` và `CREATE INDEX` trên cột đó nằm chung một batch. Không ảnh hưởng tới `Migrate()` hay script idempotent của F2.
+

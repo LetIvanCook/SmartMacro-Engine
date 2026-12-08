@@ -5,6 +5,7 @@ import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { MealLogPanel } from "../components/meals/MealLogPanel";
 import { WorkoutSuggestionPanel } from "../components/dashboard/WorkoutSuggestionPanel";
+import { DailyLogPanel } from "../components/dashboard/DailyLogPanel";
 import { getLocalDateString } from "../lib/date";
 
 // Tab Tiến trình kéo theo recharts: tải lười để không làm nặng bundle chính.
@@ -811,6 +812,7 @@ export default function DashboardPlaceholderPage() {
                   </div>
                 </div>
                 <WorkoutSuggestionPanel />
+                <DailyLogPanel />
               </div>
             )}
 
