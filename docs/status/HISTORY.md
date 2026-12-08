@@ -179,3 +179,9 @@
 - Frontend: thẻ "Nhật Ký Hằng Ngày (nhập tay)" trên tab tổng quan; `DashboardPlaceholderPage.tsx` chỉ thêm 1 import và 1 dòng JSX. ADR `docs/decisions/0005-daily-log.md`.
 - Xác minh: build `0 Warning(s), 0 Error(s)`, `565/565` tests pass (thêm 51), `has-pending-model-changes` sạch; frontend `lint`/`tsc`/`build` exit 0; chạy tay trên LocalDB tạm (từ đầu + nâng cấp từ `AddFoodSourceReference` có dữ liệu bằng script idempotent): 38 PASS, 0 FAIL; giao diện Edge headless: 21 PASS, 0 FAIL; DB tạm đã xóa. Chưa áp lên Azure.
 
+
+### 2026-12-08T14:25:00+07:00 | feature/f3-exercise-log | F3
+- Thêm nhật ký bài tập Cardio và Strength, migration `AddExerciseLogs` chỉ thêm 2 bảng `exercise_logs` và `exercise_sets` (FK `ON DELETE CASCADE`, không CHECK, không đổi `users` hay `activity_logs`).
+- API `/api/exercise-logs`: `GET activities`, `GET estimate`, `GET ?date=`, `POST cardio`, `POST strength`, `DELETE {id}`; user từ JWT, ngày theo `IAppClock`, ngày tương lai trả 400, của người khác 404. kcal = (MET − 1) × kg × phút / 60 (ADR 0002), cân nặng gần nhất ≤ ngày ghi, lưu snapshot, chỉ hiển thị; không sửa `EnergyCalculator`, `WorkoutSuggestionEngine` hay Progress.
+- Frontend: thẻ "Bài Tập Hôm Nay" (`components/exercise/`) với tab Cardio/Strength, ước tính kcal qua API có debounce 400 ms; `DashboardPlaceholderPage.tsx` chỉ thêm 1 import và 1 dòng JSX. ADR `docs/decisions/0006-exercise-log.md`.
+- Xác minh: build `0 Warning(s), 0 Error(s)`, `672/672` tests pass (thêm 83), `has-pending-model-changes` sạch; frontend `lint`/`tsc`/`build` exit 0; `npm test` CHƯA CHẠY (chưa có script); chạy tay trên LocalDB tạm (từ đầu + nâng cấp từ `AddDailyLogs` có dữ liệu bằng script idempotent không `GO`): 49 PASS, 0 FAIL; giao diện Edge headless: 29 PASS, 0 FAIL; DB tạm đã xóa. Chưa áp lên Azure.
