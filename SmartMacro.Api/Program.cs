@@ -132,6 +132,7 @@ builder.Services.AddScoped<IInventoryService, InventoryService>();
 builder.Services.AddScoped<IDailyTargetService, DailyTargetService>();
 builder.Services.AddScoped<IMealLogService, MealLogService>();
 builder.Services.AddScoped<IBodyMetricService, BodyMetricService>();
+builder.Services.AddScoped<IProgressService, ProgressService>();
 builder.Services.AddSingleton(_ => Compendium2024Data.Load());
 builder.Services.AddSingleton<IWorkoutSuggestionEngine, WorkoutSuggestionEngine>();
 builder.Services.AddScoped<IWorkoutSuggestionService, WorkoutSuggestionService>();
