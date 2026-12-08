@@ -169,6 +169,105 @@ namespace SmartMacro.Api.Migrations
                     b.ToTable("daily_targets", (string)null);
                 });
 
+            modelBuilder.Entity("SmartMacro.Api.Models.ExerciseLog", b =>
+                {
+                    b.Property<long>("ExerciseLogId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("exercise_log_id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("ExerciseLogId"));
+
+                    b.Property<decimal?>("BodyWeightKg")
+                        .HasColumnType("decimal(5, 2)")
+                        .HasColumnName("body_weight_kg");
+
+                    b.Property<string>("CompendiumCode")
+                        .HasMaxLength(5)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(5)")
+                        .HasColumnName("compendium_code");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("(sysdatetime())");
+
+                    b.Property<int?>("DurationMinutes")
+                        .HasColumnType("int")
+                        .HasColumnName("duration_minutes");
+
+                    b.Property<decimal?>("EstimatedKcal")
+                        .HasColumnType("decimal(7, 2)")
+                        .HasColumnName("estimated_kcal");
+
+                    b.Property<string>("ExerciseName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)")
+                        .HasColumnName("exercise_name");
+
+                    b.Property<string>("ExerciseType")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(10)")
+                        .HasColumnName("exercise_type");
+
+                    b.Property<DateOnly>("LogDate")
+                        .HasColumnType("date")
+                        .HasColumnName("log_date");
+
+                    b.Property<decimal?>("Met")
+                        .HasColumnType("decimal(4, 1)")
+                        .HasColumnName("met");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("ExerciseLogId");
+
+                    b.HasIndex(new[] { "UserId", "LogDate" }, "IX_exercise_logs_user_date");
+
+                    b.ToTable("exercise_logs", (string)null);
+                });
+
+            modelBuilder.Entity("SmartMacro.Api.Models.ExerciseSet", b =>
+                {
+                    b.Property<long>("ExerciseSetId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("exercise_set_id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("ExerciseSetId"));
+
+                    b.Property<long>("ExerciseLogId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("exercise_log_id");
+
+                    b.Property<short>("Reps")
+                        .HasColumnType("smallint")
+                        .HasColumnName("reps");
+
+                    b.Property<short>("SetNumber")
+                        .HasColumnType("smallint")
+                        .HasColumnName("set_number");
+
+                    b.Property<decimal>("WeightKg")
+                        .HasColumnType("decimal(5, 2)")
+                        .HasColumnName("weight_kg");
+
+                    b.HasKey("ExerciseSetId");
+
+                    b.HasIndex(new[] { "ExerciseLogId", "SetNumber" }, "UQ_exercise_sets_log_number")
+                        .IsUnique();
+
+                    b.ToTable("exercise_sets", (string)null);
+                });
+
             modelBuilder.Entity("SmartMacro.Api.Models.Food", b =>
                 {
                     b.Property<long>("FoodId")
@@ -823,6 +922,28 @@ namespace SmartMacro.Api.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("SmartMacro.Api.Models.ExerciseLog", b =>
+                {
+                    b.HasOne("SmartMacro.Api.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_exercise_logs_user");
+                });
+
+            modelBuilder.Entity("SmartMacro.Api.Models.ExerciseSet", b =>
+                {
+                    b.HasOne("SmartMacro.Api.Models.ExerciseLog", "ExerciseLog")
+                        .WithMany("Sets")
+                        .HasForeignKey("ExerciseLogId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_exercise_sets_log");
+
+                    b.Navigation("ExerciseLog");
+                });
+
             modelBuilder.Entity("SmartMacro.Api.Models.Food", b =>
                 {
                     b.HasOne("SmartMacro.Api.Models.FoodCategory", "Category")
@@ -961,6 +1082,11 @@ namespace SmartMacro.Api.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("FK_water_user");
+                });
+
+            modelBuilder.Entity("SmartMacro.Api.Models.ExerciseLog", b =>
+                {
+                    b.Navigation("Sets");
                 });
 
             modelBuilder.Entity("SmartMacro.Api.Models.Food", b =>

@@ -299,3 +299,33 @@ Việc quan trọng nhất cần làm ngay là vá các lỗ hổng dependency m
   - **Đã đóng từ backlog F2**: biểu đồ nước/bước/ngủ trên trang Tiến trình.
   - **Ghi nhận thêm**: hai ADR cùng mang số 0005 (`0005-daily-log.md`, `0005-onboarding-and-profile-whitelist.md`); ở 390px nút "Nạp dữ liệu mẫu (Demo Seed)" trên header bị ngắt thành nhiều dòng (có từ trước, chưa sửa).
 
+- **Cập nhật F3 (`feature/f3-exercise-log`, 1 migration `AddExerciseLogs`)**: Nhật ký bài tập Cardio và Strength, chỉ để ghi lại và hiển thị.
+  - **Schema** (chỉ thêm 2 bảng; không đổi `users`, `activity_logs` hay bảng cũ nào):
+    - `exercise_logs`: mỗi bài một dòng; `exercise_type` (`cardio`/`strength`), `compendium_code`, `exercise_name nvarchar(150)`, `duration_minutes`, cùng các snapshot `met`, `body_weight_kg` (cân nặng cơ thể) và `estimated_kcal`; FK `ON DELETE CASCADE` tới `users`; index `IX_exercise_logs_user_date`;
+    - `exercise_sets`: các set của bài Strength (`reps`, `weight_kg` là mức tạ); FK `ON DELETE CASCADE` tới `exercise_logs`; unique `UQ_exercise_sets_log_number`.
+    - Không dùng lại `activity_logs`, vì `activity_name` không Unicode, `kcal_burned` và `duration_minutes` NOT NULL.
+  - **API** `/api/exercise-logs`:
+    - `GET activities`, `GET estimate` (không ghi DB), `GET ?date=`, `POST cardio`, `POST strength`, `DELETE {id}`;
+    - user lấy từ JWT, ngày theo `IAppClock` (ngày tương lai trả 400); của người khác trả 404.
+    - Giới hạn (lựa chọn thiết kế): 1–600 phút, tên bài ≤ 150 ký tự, 1–20 set, 1–100 lần, tạ 0–500 kg.
+  - **kcal** = (MET − 1) × kg × phút / 60 (ADR 0002):
+    - cân nặng là bản ghi gần nhất ≤ ngày ghi; không có thì `null` kèm `kcalNote`;
+    - Cardio chỉ nhận 11 hoạt động aerobic; Strength chỉ tính khi chọn `02054`/`02022` kèm số phút;
+    - lưu snapshot, không tính lại;
+    - **không** đưa vào `EnergyCalculator`, `WorkoutSuggestionEngine`, mục tiêu năng lượng hay Progress (không file nào trong số đó bị sửa).
+  - **Frontend**: thẻ "Bài Tập Hôm Nay" (`components/exercise/`) dưới thẻ nhật ký hằng ngày.
+    - Có tab Cardio/Strength và danh sách bài trong ngày có nút xóa.
+    - kcal trước khi lưu lấy từ endpoint `estimate`, gọi sau 400 ms kể từ lần đổi cuối.
+    - Placeholder chỉ thêm 1 import và 1 dòng JSX. Không thêm package.
+  - **Tài liệu**: ADR `docs/decisions/0006-exercise-log.md`; script SQL idempotent (không có `GO`) và các bước deploy Azure ở `docs/walkthroughs/2026-12-08_F3.md`.
+  - **Kiểm tra**:
+    - build `0 Warning(s)`; `672/672` test pass (589 trên `develop` + 83); `has-pending-model-changes` sạch;
+    - frontend `lint`/`tsc`/`build` exit 0, bundle chính 560,29 kB → 575,05 kB;
+    - chạy tay trên LocalDB tạm (migrate từ đầu, và nâng cấp DB đang ở `AddDailyLogs` có dữ liệu bằng script không `GO` chạy nguyên batch): 49 PASS, 0 FAIL;
+    - giao diện Edge headless (1400px và 390px): 29 PASS, 0 FAIL. DB tạm đã xóa.
+  - **Azure**: chưa áp migration. Chủ dự án cần chạy script SQL **trước** khi deploy code.
+  - **Backlog mới**:
+    - Workout Routine (để PR sau);
+    - biểu đồ bài tập trên trang Tiến trình;
+    - bài ghi khi chưa có cân nặng giữ kcal `null` vĩnh viễn (snapshot, không có endpoint sửa);
+    - muốn thêm hoạt động Compendium thì chủ dự án phải đối chiếu mã và MET trước.
