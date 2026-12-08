@@ -68,6 +68,53 @@ namespace SmartMacro.Api.Migrations
                     b.ToTable("activity_logs", (string)null);
                 });
 
+            modelBuilder.Entity("SmartMacro.Api.Models.DailyCheckin", b =>
+                {
+                    b.Property<long>("CheckinId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("checkin_id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("CheckinId"));
+
+                    b.Property<DateOnly>("CheckinDate")
+                        .HasColumnType("date")
+                        .HasColumnName("checkin_date");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("(sysdatetime())");
+
+                    b.Property<int?>("SleepMinutes")
+                        .HasColumnType("int")
+                        .HasColumnName("sleep_minutes");
+
+                    b.Property<int?>("Steps")
+                        .HasColumnType("int")
+                        .HasColumnName("steps");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("(sysdatetime())");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("CheckinId");
+
+                    b.HasIndex(new[] { "UserId", "CheckinDate" }, "UQ_daily_checkins_user_date")
+                        .IsUnique();
+
+                    b.ToTable("daily_checkins", (string)null);
+                });
+
             modelBuilder.Entity("SmartMacro.Api.Models.DailyTarget", b =>
                 {
                     b.Property<long>("TargetId")
@@ -700,6 +747,41 @@ namespace SmartMacro.Api.Migrations
                     b.ToTable("user_training_schedule", (string)null);
                 });
 
+            modelBuilder.Entity("SmartMacro.Api.Models.WaterLog", b =>
+                {
+                    b.Property<long>("WaterLogId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("water_log_id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("WaterLogId"));
+
+                    b.Property<int>("AmountMl")
+                        .HasColumnType("int")
+                        .HasColumnName("amount_ml");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("(sysdatetime())");
+
+                    b.Property<DateOnly>("LogDate")
+                        .HasColumnType("date")
+                        .HasColumnName("log_date");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("WaterLogId");
+
+                    b.HasIndex(new[] { "UserId", "LogDate" }, "IX_water_user_date");
+
+                    b.ToTable("water_logs", (string)null);
+                });
+
             modelBuilder.Entity("SmartMacro.Api.Models.ActivityLog", b =>
                 {
                     b.HasOne("SmartMacro.Api.Models.User", "User")
@@ -710,6 +792,16 @@ namespace SmartMacro.Api.Migrations
                         .HasConstraintName("FK_activity_user");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("SmartMacro.Api.Models.DailyCheckin", b =>
+                {
+                    b.HasOne("SmartMacro.Api.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_daily_checkins_user");
                 });
 
             modelBuilder.Entity("SmartMacro.Api.Models.DailyTarget", b =>
@@ -859,6 +951,16 @@ namespace SmartMacro.Api.Migrations
                     b.Navigation("CycleType");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("SmartMacro.Api.Models.WaterLog", b =>
+                {
+                    b.HasOne("SmartMacro.Api.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_water_user");
                 });
 
             modelBuilder.Entity("SmartMacro.Api.Models.Food", b =>
