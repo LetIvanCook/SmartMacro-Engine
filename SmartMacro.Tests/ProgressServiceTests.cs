@@ -86,6 +86,30 @@ public class ProgressServiceTests : IDisposable
         });
     }
 
+    private void SeedWater(long userId, DateOnly date, int amountMl)
+    {
+        _db.WaterLogs.Add(new WaterLog
+        {
+            UserId = userId,
+            LogDate = date,
+            AmountMl = amountMl,
+            CreatedAt = FixedUtcNow.UtcDateTime
+        });
+    }
+
+    private void SeedCheckin(long userId, DateOnly date, int? steps = null, int? sleepMinutes = null)
+    {
+        _db.DailyCheckins.Add(new DailyCheckin
+        {
+            UserId = userId,
+            CheckinDate = date,
+            Steps = steps,
+            SleepMinutes = sleepMinutes,
+            CreatedAt = FixedUtcNow.UtcDateTime,
+            UpdatedAt = FixedUtcNow.UtcDateTime
+        });
+    }
+
     // ── Tham số ──────────────────────────────────────────────────────
 
     [Theory]
@@ -93,12 +117,13 @@ public class ProgressServiceTests : IDisposable
     [InlineData("")]
     [InlineData("   ")]
     [InlineData("calorie")]
-    [InlineData("water")]
+    [InlineData("water_ml")] // khóa series, không phải tên metric
     public async Task GetProgress_InvalidMetric_ThrowsArgumentException(string? metric)
     {
         var act = () => _sut.GetProgressAsync(UserA, metric, 7);
 
-        await act.Should().ThrowAsync<ArgumentException>().WithMessage("*calories, macros, weight*");
+        await act.Should().ThrowAsync<ArgumentException>()
+            .WithMessage("*calories, macros, weight, water, steps, sleep*");
     }
 
     [Theory]
@@ -120,6 +145,9 @@ public class ProgressServiceTests : IDisposable
     [InlineData("CALORIES", "calories")]
     [InlineData(" Macros ", "macros")]
     [InlineData("Weight", "weight")]
+    [InlineData("WATER", "water")]
+    [InlineData(" Steps ", "steps")]
+    [InlineData("Sleep", "sleep")]
     public async Task GetProgress_MetricIsCaseInsensitive_AndNormalized(string metric, string expected)
     {
         var result = await _sut.GetProgressAsync(UserA, metric, 7);
@@ -388,6 +416,165 @@ public class ProgressServiceTests : IDisposable
             TolerancePercent = 10m,
             ExcludesToday = false
         });
+    }
+
+    // ── Nước (water_logs) ────────────────────────────────────────────
+
+    [Fact]
+    public async Task Water_SumsAllEntriesOfSameDay_AndDayWithoutEntriesIsNull()
+    {
+        SeedWater(UserA, D(2), 200);
+        SeedWater(UserA, D(4), 250);
+        SeedWater(UserA, D(4), 500);
+        SeedWater(UserA, D(4), 330);
+        await _db.SaveChangesAsync();
+
+        var series = (await _sut.GetProgressAsync(UserA, "water", 7)).Series.Single();
+
+        series.Key.Should().Be("water_ml");
+        series.Unit.Should().Be("ml");
+        series.Points.Select(p => p.Value).Should().Equal(null, 200m, null, 1080m, null, null, null);
+    }
+
+    [Fact]
+    public async Task Water_Summary_ExcludesToday_AndHasNoTarget()
+    {
+        SeedTarget(UserA, D(1), 2000m); // mục tiêu kcal không áp vào nước
+        SeedWater(UserA, D(2), 1000);
+        SeedWater(UserA, D(5), 1500);
+        SeedWater(UserA, D(5), 500);
+        SeedWater(UserA, Today, 300);   // hôm nay: có điểm nhưng không tính
+        await _db.SaveChangesAsync();
+
+        var series = (await _sut.GetProgressAsync(UserA, "water", 7)).Series.Single();
+
+        series.Points[^1].Value.Should().Be(300m);
+        series.Target.Should().BeNull();
+        series.Points.Should().OnlyContain(p => p.Target == null);
+        series.Summary.Should().BeEquivalentTo(new ProgressSummaryDto
+        {
+            Average = 1500m, // (1000 + 2000) / 2
+            DaysWithData = 2,
+            DaysWithTarget = 0,
+            DaysWithinTarget = null,
+            TolerancePercent = 10m,
+            ExcludesToday = true
+        });
+    }
+
+    // ── Bước chân (daily_checkins.steps) ─────────────────────────────
+
+    [Fact]
+    public async Task Steps_UsesCheckinValue_NullWithoutRowOrNullSteps_AndExcludesTodayFromSummary()
+    {
+        SeedTarget(UserA, D(1), 2000m);
+        SeedCheckin(UserA, D(2), steps: 8000);
+        SeedCheckin(UserA, D(3), steps: null, sleepMinutes: 400); // có dòng nhưng chưa nhập bước
+        SeedCheckin(UserA, D(4), steps: 0);                       // nhập 0 khác với chưa nhập
+        SeedCheckin(UserA, Today, steps: 3000);
+        await _db.SaveChangesAsync();
+
+        var series = (await _sut.GetProgressAsync(UserA, "steps", 7)).Series.Single();
+
+        series.Key.Should().Be("steps");
+        series.Unit.Should().Be("bước");
+        series.Target.Should().BeNull();
+        series.Points.Select(p => p.Value).Should().Equal(null, 8000m, null, 0m, null, null, 3000m);
+        series.Points.Should().OnlyContain(p => p.Target == null);
+        series.Summary.Should().BeEquivalentTo(new ProgressSummaryDto
+        {
+            Average = 4000m, // (8000 + 0) / 2
+            DaysWithData = 2,
+            DaysWithTarget = 0,
+            DaysWithinTarget = null,
+            TolerancePercent = 10m,
+            ExcludesToday = true
+        });
+    }
+
+    // ── Giấc ngủ (daily_checkins.sleep_minutes) ──────────────────────
+
+    [Fact]
+    public async Task Sleep_ConvertsMinutesToHoursRoundedToTwoDecimals_NullWithoutRowOrNullMinutes()
+    {
+        SeedCheckin(UserA, D(2), sleepMinutes: 440);                  // 7,3333...
+        SeedCheckin(UserA, D(3), sleepMinutes: 450);                  // 7,5
+        SeedCheckin(UserA, D(4), sleepMinutes: 425);                  // 7,0833...
+        SeedCheckin(UserA, D(5), sleepMinutes: 0);                    // nhập 0 khác với chưa nhập
+        SeedCheckin(UserA, D(6), steps: 5000, sleepMinutes: null);
+        SeedCheckin(UserA, Today, sleepMinutes: 421);                 // 7,0166...
+        await _db.SaveChangesAsync();
+
+        var series = (await _sut.GetProgressAsync(UserA, "sleep", 7)).Series.Single();
+
+        series.Key.Should().Be("sleep_hours");
+        series.Unit.Should().Be("giờ");
+        series.Points.Select(p => p.Value).Should().Equal(null, 7.33m, 7.5m, 7.08m, 0m, null, 7.02m);
+    }
+
+    [Fact]
+    public async Task Sleep_Summary_IncludesToday_AndHasNoTarget()
+    {
+        SeedTarget(UserA, D(1), 2000m);
+        SeedCheckin(UserA, D(2), sleepMinutes: 420);
+        SeedCheckin(UserA, Today, sleepMinutes: 480); // đêm qua đã ngủ xong: được tính
+        await _db.SaveChangesAsync();
+
+        var series = (await _sut.GetProgressAsync(UserA, "sleep", 7)).Series.Single();
+
+        series.Target.Should().BeNull();
+        series.Points.Should().OnlyContain(p => p.Target == null);
+        series.Summary.Should().BeEquivalentTo(new ProgressSummaryDto
+        {
+            Average = 7.5m, // (7 + 8) / 2
+            DaysWithData = 2,
+            DaysWithTarget = 0,
+            DaysWithinTarget = null,
+            TolerancePercent = 10m,
+            ExcludesToday = false
+        });
+    }
+
+    // ── Chung cho nước, bước chân, giấc ngủ ──────────────────────────
+
+    [Theory]
+    [InlineData("water", true, 0)]
+    [InlineData("steps", true, 0)]
+    [InlineData("sleep", false, 1)]
+    public async Task DailyLogMetrics_OnlyTodayHasData_CountedOnlyForSleep(
+        string metric, bool excludesToday, int daysWithData)
+    {
+        SeedWater(UserA, Today, 500);
+        SeedCheckin(UserA, Today, steps: 4000, sleepMinutes: 450);
+        await _db.SaveChangesAsync();
+
+        var series = (await _sut.GetProgressAsync(UserA, metric, 7)).Series.Single();
+
+        series.Points[^1].Value.Should().NotBeNull();
+        series.Summary.ExcludesToday.Should().Be(excludesToday);
+        series.Summary.DaysWithData.Should().Be(daysWithData);
+        series.Summary.DaysWithinTarget.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("water")]
+    [InlineData("steps")]
+    [InlineData("sleep")]
+    public async Task DailyLogMetrics_ExcludeOtherUsersAndDaysOutsideRange(string metric)
+    {
+        SeedWater(UserB, D(3), 900);
+        SeedCheckin(UserB, D(3), steps: 9000, sleepMinutes: 500);
+        SeedWater(UserA, new DateOnly(2026, 11, 30), 700);        // trước From (01/12)
+        SeedCheckin(UserA, new DateOnly(2026, 11, 30), steps: 7000, sleepMinutes: 400);
+        SeedWater(UserA, D(8), 700);                              // sau To (07/12)
+        SeedCheckin(UserA, D(8), steps: 7000, sleepMinutes: 400);
+        await _db.SaveChangesAsync();
+
+        var series = (await _sut.GetProgressAsync(UserA, metric, 7)).Series.Single();
+
+        series.Points.Should().HaveCount(7).And.OnlyContain(p => p.Value == null);
+        series.Summary.DaysWithData.Should().Be(0);
+        series.Summary.Average.Should().BeNull();
     }
 
     // ── ResolveEffectiveTargets ──────────────────────────────────────

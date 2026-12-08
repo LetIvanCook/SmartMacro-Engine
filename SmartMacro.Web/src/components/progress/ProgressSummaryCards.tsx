@@ -1,9 +1,12 @@
 import type { ProgressSeriesDto } from "../../types/progress.types";
-import { formatValue, getSeriesMeta } from "./progressFormat";
+import { formatHoursMinutes, formatValue, getSeriesMeta } from "./progressFormat";
 
 interface ProgressSummaryCardsProps {
   series: ProgressSeriesDto[];
 }
+
+/** Chỉ các series này có khái niệm mục tiêu (DailyTarget); các series khác không hiện "đạt X/Y". */
+const SERIES_WITH_TARGET = new Set(["kcal", "protein_g", "carbs_g", "fat_g"]);
 
 export function ProgressSummaryCards({ series }: ProgressSummaryCardsProps) {
   return (
@@ -11,7 +14,7 @@ export function ProgressSummaryCards({ series }: ProgressSummaryCardsProps) {
       {series.map((s) => {
         const meta = getSeriesMeta(s.key);
         const { summary } = s;
-        const hasTargetConcept = s.key !== "weight_kg";
+        const hasTargetConcept = SERIES_WITH_TARGET.has(s.key);
 
         return (
           <div
@@ -31,7 +34,9 @@ export function ProgressSummaryCards({ series }: ProgressSummaryCardsProps) {
               <div>
                 <dt className="text-xs text-slate-400">Trung bình</dt>
                 <dd className="font-semibold text-white">
-                  {formatValue(summary.average, s.unit)}
+                  {s.key === "sleep_hours"
+                    ? formatHoursMinutes(summary.average)
+                    : formatValue(summary.average, s.unit)}
                 </dd>
               </div>
               <div>

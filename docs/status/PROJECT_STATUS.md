@@ -1,13 +1,13 @@
 ---
-last_run: 2026-12-08T11:55:00+07:00
-last_commit: 112cd51 (feature/f4-onboarding)
-run_type: feature (F4)
+last_run: 2026-12-08T14:20:00+07:00
+last_commit: c10e09d (feature/f1b-progress-daily)
+run_type: feature (F1b)
 health: YELLOW
 ---
 # Trạng thái dự án: SmartMacro Engine
 
 ## 1. Tóm tắt trong 5 dòng
-> **Ghi chú (REL-01, 2026-12-08):** mục 1–6 là bản khảo sát ngày 2026-10-31 và đã cũ (ví dụ: 201 test, .NET 8, nhánh `feature/scheduled-competitor-research`). Trạng thái hiện tại nằm ở các mục "Cập nhật" cuối mục 7, mới nhất là F4.
+> **Ghi chú (REL-01, 2026-12-08):** mục 1–6 là bản khảo sát ngày 2026-10-31 và đã cũ (ví dụ: 201 test, .NET 8, nhánh `feature/scheduled-competitor-research`). Trạng thái hiện tại nằm ở các mục "Cập nhật" cuối mục 7, mới nhất là F1b.
 
 SmartMacro Engine là hệ thống tối ưu hóa dinh dưỡng tự động dựa trên ràng buộc (Linear Programming với Google OR-Tools GLOP Solver), gồm Backend API (.NET 10 LTS / EF Core 10 / SQL Server), module AI Competitor Research (Playwright + Claude API) và Frontend React 19 + TypeScript (`SmartMacro.Web`) [ĐÃ XÁC MINH: `README.md:1-36`, `SmartMacro.Api/SmartMacro.Api.csproj:4`, `SmartMacro.Web/package.json:1-39`].
 Dự án đã hoàn tất Phase 4 (Integration & Hardening - release `v1.0.0` trên `main` ngày 2026-08-21, kèm giải quyết 4 backlog issues `#6`, `#7`, `#8`, `#9` trên `develop`), hoàn thành Sprint 1 Frontend (Auth Flow), và vừa phát triển xong tính năng AI Competitor Research tự động theo lịch trên nhánh `feature/scheduled-competitor-research` [ĐÃ XÁC MINH: `audit_report_v3.md:1-95`, commits `a2bfc8b`, `9e2b8b6`, `d23b1ec`].
@@ -286,4 +286,16 @@ Việc quan trọng nhất cần làm ngay là vá các lỗ hổng dependency m
     - hai `PUT /api/daily-checkins/{date}` đồng thời cho cùng một ngày có thể trả 500 (giống `body-metrics`);
     - biểu đồ nước/bước/ngủ trên trang Tiến trình (nhiệm vụ sau);
     - script **không idempotent** do EF sinh cho `AddFoodSourceReference` lỗi khi chạy nguyên batch bằng `sqlcmd` (`Invalid column name 'source_food_code'`), vì `ALTER TABLE ADD` và `CREATE INDEX` trên cột đó nằm chung một batch. Không ảnh hưởng tới `Migrate()` hay script idempotent của F2.
+
+- **Cập nhật F1b (`feature/f1b-progress-daily`, 0 migration)**: Tab "Tiến trình" thêm nước, bước chân và giấc ngủ.
+  - **Azure**: theo xác nhận của chủ dự án ngày 2026-12-08, migration `AddDailyLogs` đã có trên Azure (F2 đã deploy). Điều này thay cho dòng "chưa áp migration" của mục F2.
+  - **API**: `GET /api/progress` nhận thêm `metric=water|steps|sleep` (series `water_ml`, `steps`, `sleep_hours`). Không có mục tiêu. Ngày chưa nhập là `null`.
+    - Nước và bước chân không tính hôm nay vào thống kê; giấc ngủ có tính.
+    - Mỗi chỉ số một truy vấn theo user từ JWT; nước cộng trên SQL vì `amount_ml` là số nguyên.
+    - DTO và hành vi của calories/macros/weight không đổi; thông báo 400 liệt kê đủ 6 giá trị.
+  - **Frontend**: thêm 3 lựa chọn, vẽ cột, ghi chú dữ liệu nhập tay; trung bình giấc ngủ hiện dạng "7 giờ 20 phút".
+  - **Tài liệu**: ADR `docs/decisions/0004-progress-api.md` thêm mục 4.
+  - **Kiểm tra**: build `0 Warning(s)`; `609/609` test pass (thêm 20); `has-pending-model-changes` sạch; frontend `lint`/`tsc`/`build` exit 0. Chạy tay trên DB tạm LocalDB `SmartMacroF1bCheck_20261208140915` và Edge headless: 36 PASS, 0 FAIL. DB tạm đã xóa.
+  - **Đã đóng từ backlog F2**: biểu đồ nước/bước/ngủ trên trang Tiến trình.
+  - **Ghi nhận thêm**: hai ADR cùng mang số 0005 (`0005-daily-log.md`, `0005-onboarding-and-profile-whitelist.md`); ở 390px nút "Nạp dữ liệu mẫu (Demo Seed)" trên header bị ngắt thành nhiều dòng (có từ trước, chưa sửa).
 

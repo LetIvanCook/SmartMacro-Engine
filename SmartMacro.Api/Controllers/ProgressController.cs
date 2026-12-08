@@ -6,7 +6,7 @@ using SmartMacro.Api.Interfaces;
 
 namespace SmartMacro.Api.Controllers;
 
-/// <summary>Tiến trình theo ngày của người dùng hiện tại (F1). Không có userId trong URL.</summary>
+/// <summary>Tiến trình theo ngày của người dùng hiện tại (F1, F1b). Không có userId trong URL.</summary>
 [ApiController]
 [Route("api/progress")]
 [Authorize]
@@ -29,7 +29,7 @@ public class ProgressController : ControllerBase
 
     /// <summary>
     /// Mỗi ngày một điểm trong <paramref name="days"/> ngày gần nhất (giờ Việt Nam).
-    /// metric = calories | macros | weight; days = 7 | 30 | 90. Tham số sai trả 400.
+    /// metric = calories | macros | weight | water | steps | sleep; days = 7 | 30 | 90. Tham số sai trả 400.
     /// </summary>
     [HttpGet]
     public async Task<ActionResult<ProgressResponseDto>> GetProgress([FromQuery] string? metric, [FromQuery] int? days)
