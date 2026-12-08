@@ -9,6 +9,8 @@ import { onboardingApi, type InitialBodyMetricResult } from "../../api/onboardin
 import { useAuthStore } from "../../stores/auth.store";
 import type { AuthResponseDto } from "../../types/auth.types";
 import type { WorkoutSuggestionResponseDto } from "../../types/workout.types";
+import type { MacroRecommendationResponseDto } from "../../types/nutrition.types";
+import { nutritionApi } from "../../api/nutrition.api";
 import { Button } from "../ui/button";
 import { Card, CardContent, CardFooter } from "../ui/card";
 import { AccountStep } from "./AccountStep";
@@ -33,6 +35,7 @@ interface CreatedAccount {
   fullName: string;
   bodyMetric: InitialBodyMetricResult;
   suggestion: WorkoutSuggestionResponseDto | null;
+  recommendation: MacroRecommendationResponseDto | null;
 }
 
 function describeRegisterError(err: unknown): string {
@@ -145,7 +148,17 @@ export function OnboardingWizard() {
       }
     }
 
-    setCreated({ auth, fullName: values.fullName, bodyMetric, suggestion });
+    // Đề xuất macro (F5): lỗi thì bỏ qua, không chặn người dùng.
+    let recommendation: MacroRecommendationResponseDto | null = null;
+    if (bodyMetric.saved) {
+      try {
+        recommendation = await nutritionApi.getRecommendation(auth.accessToken);
+      } catch {
+        recommendation = null;
+      }
+    }
+
+    setCreated({ auth, fullName: values.fullName, bodyMetric, suggestion, recommendation });
     setIsSubmitting(false);
   };
 
@@ -191,6 +204,7 @@ export function OnboardingWizard() {
                 fullName={created.fullName}
                 bodyMetric={created.bodyMetric}
                 suggestion={created.suggestion}
+                recommendation={created.recommendation}
                 onContinue={finish}
               />
             ) : (

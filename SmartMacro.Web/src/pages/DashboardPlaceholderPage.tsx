@@ -7,6 +7,7 @@ import { MealLogPanel } from "../components/meals/MealLogPanel";
 import { WorkoutSuggestionPanel } from "../components/dashboard/WorkoutSuggestionPanel";
 import { DailyLogPanel } from "../components/dashboard/DailyLogPanel";
 import { ExerciseLogPanel } from "../components/exercise/ExerciseLogPanel";
+import { UseRecommendationButton } from "../components/targets/UseRecommendationButton";
 import { getLocalDateString } from "../lib/date";
 
 // Tab Tiến trình kéo theo recharts: tải lười để không làm nặng bundle chính.
@@ -746,6 +747,8 @@ export default function DashboardPlaceholderPage() {
                         />
                       </div>
                     </div>
+
+                    <UseRecommendationButton onApply={(v) => { setTargetKcal(String(v.targetKcal)); setTargetProteinG(String(v.targetProteinG)); setTargetCarbsG(String(v.targetCarbsG)); setTargetFatG(String(v.targetFatG)); }} />
 
                     <div className="pt-2 flex flex-wrap items-center gap-3">
                       <Button type="submit" disabled={isSavingTarget}>
