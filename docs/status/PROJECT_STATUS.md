@@ -1,7 +1,7 @@
 ---
-last_run: 2026-12-08T12:00:00+07:00
-last_commit: 9822aa3 (develop)
-run_type: release-prep (REL-01)
+last_run: 2026-12-08T09:30:00+07:00
+last_commit: 9d03eeb (fix/sec-01-ownership-checks)
+run_type: fix (SEC-01)
 health: YELLOW
 ---
 # Trạng thái dự án: SmartMacro Engine
@@ -218,3 +218,15 @@ Việc quan trọng nhất cần làm ngay là vá các lỗ hổng dependency m
     - 7 test còn dùng `AddSingleton<IOptions<ResearchOptions>>` trong `ResearchIntegrationTests.cs`.
     - README thiếu nhiều endpoint; `CONTRIBUTING.md` lỗi thời (cho force-push `develop`, dùng `git add .`, thiếu check `Frontend`).
     - tzdata trên App Service Linux và trạng thái frontend trên Vercel: chưa xác định.
+
+- **Cập nhật SEC-01 (`fix/sec-01-ownership-checks`, 0 migration, không đổi frontend)**: Chặn truy cập dữ liệu của người dùng khác và sửa thứ tự middleware log.
+  - **Quyền sở hữu**: `GET`/`PUT`/`DELETE /api/users/{id}` và `GET /api/dashboard/{userId}/dashboard` so id trong URL với `ClaimTypes.NameIdentifier` của JWT. Id của người khác trả 404, giống hệt id không tồn tại (theo quy ước 404 sẵn có của `MealLog`/`Inventory`/`DailyTarget`). Kiểm tra nằm ở controller, trước khi gọi service. URL không đổi.
+  - **Danh mục dùng chung**: `PUT`/`DELETE /api/foods/{id}` và `/api/food-categories/{id}` luôn trả 403 ProblemDetails, không gọi service, không chạm DB. `GET`/`POST` giữ nguyên. Frontend không gọi các route bị chặn.
+  - **Lỗi 401**: `UnauthorizedAccessException` (do các `GetUserId()` ném khi thiếu claim) trả 401 ProblemDetails với thông điệp cố định, thay vì 500.
+  - **Log**: thứ tự mới là `UseForwardedHeaders` → `UseSerilogRequestLogging` → `UseExceptionHandler`. Request bị ngoại lệ đã xử lý được ghi đúng status (404/400) ở mức Information.
+  - **Kiểm tra**: build `0 Warning(s)`, `467/467` test pass (thêm 21), `has-pending-model-changes` sạch, frontend `lint`/`tsc`/`build` exit 0. Chạy tay trên DB tạm LocalDB `SmartMacroSecCheck_SEC01` với 2 người dùng: 22 PASS, 0 FAIL; log không có dòng `Error`; DB tạm đã xóa.
+  - **Đã đóng từ backlog REL-01**: kiểm tra quyền sở hữu ở `UsersController {id}` và `dashboard/{userId}`; thứ tự middleware log.
+  - **Backlog mới**:
+    - phân quyền admin cho danh mục thực phẩm dùng chung (hiện `PUT`/`DELETE` bị chặn hoàn toàn);
+    - ghi `CreatedBy` khi tạo món (`FoodService.CreateFoodAsync` chưa ghi), để sau này cho phép người tạo sửa món của mình;
+    - với body không hợp lệ, `PUT /api/foods/{id}` và `PUT /api/food-categories/{id}` trả 400 thay vì 403, vì kiểm tra model của `[ApiController]` chạy trước action (đã kiểm bằng test tạm, không commit). Không có thay đổi dữ liệu nào xảy ra.
