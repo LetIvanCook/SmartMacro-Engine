@@ -1,13 +1,13 @@
 ---
-last_run: 2026-12-08T12:00:00+07:00
-last_commit: 9822aa3 (develop)
-run_type: release-prep (REL-01)
+last_run: 2026-12-08T10:30:00+07:00
+last_commit: f87da9e (feature/f1-progress)
+run_type: feature (F1)
 health: YELLOW
 ---
 # Trạng thái dự án: SmartMacro Engine
 
 ## 1. Tóm tắt trong 5 dòng
-> **Ghi chú (REL-01, 2026-12-08):** mục 1–6 là bản khảo sát ngày 2026-10-31 và đã cũ (ví dụ: 201 test, .NET 8, nhánh `feature/scheduled-competitor-research`). Trạng thái hiện tại nằm ở các mục "Cập nhật" cuối mục 7, mới nhất là REL-01.
+> **Ghi chú (REL-01, 2026-12-08):** mục 1–6 là bản khảo sát ngày 2026-10-31 và đã cũ (ví dụ: 201 test, .NET 8, nhánh `feature/scheduled-competitor-research`). Trạng thái hiện tại nằm ở các mục "Cập nhật" cuối mục 7, mới nhất là F1.
 
 SmartMacro Engine là hệ thống tối ưu hóa dinh dưỡng tự động dựa trên ràng buộc (Linear Programming với Google OR-Tools GLOP Solver), gồm Backend API (.NET 10 LTS / EF Core 10 / SQL Server), module AI Competitor Research (Playwright + Claude API) và Frontend React 19 + TypeScript (`SmartMacro.Web`) [ĐÃ XÁC MINH: `README.md:1-36`, `SmartMacro.Api/SmartMacro.Api.csproj:4`, `SmartMacro.Web/package.json:1-39`].
 Dự án đã hoàn tất Phase 4 (Integration & Hardening - release `v1.0.0` trên `main` ngày 2026-08-21, kèm giải quyết 4 backlog issues `#6`, `#7`, `#8`, `#9` trên `develop`), hoàn thành Sprint 1 Frontend (Auth Flow), và vừa phát triển xong tính năng AI Competitor Research tự động theo lịch trên nhánh `feature/scheduled-competitor-research` [ĐÃ XÁC MINH: `audit_report_v3.md:1-95`, commits `a2bfc8b`, `9e2b8b6`, `d23b1ec`].
@@ -218,3 +218,19 @@ Việc quan trọng nhất cần làm ngay là vá các lỗ hổng dependency m
     - 7 test còn dùng `AddSingleton<IOptions<ResearchOptions>>` trong `ResearchIntegrationTests.cs`.
     - README thiếu nhiều endpoint; `CONTRIBUTING.md` lỗi thời (cho force-push `develop`, dùng `git add .`, thiếu check `Frontend`).
     - tzdata trên App Service Linux và trạng thái frontend trên Vercel: chưa xác định.
+
+- **Cập nhật F1 (`feature/f1-progress`, 0 migration)**: Tab "Tiến trình" cho calories, macros và cân nặng.
+  - **API**: `GET /api/progress?metric=calories|macros|weight&days=7|30|90`, chỉ dữ liệu của người dùng đang đăng nhập. Tham số sai trả 400.
+    - Mỗi ngày giờ Việt Nam một điểm; ngày không có dữ liệu là `null`, không phải 0.
+    - Mục tiêu hiệu lực của ngày D là `DailyTarget` có `TargetDate` lớn nhất mà ≤ D (vẽ thành đường bậc thang).
+    - "Đạt" khi lệch ≤ 10% so với mục tiêu của ngày đó (lựa chọn thiết kế); ngày không có mục tiêu không vào mẫu số.
+    - Calories/macros không tính hôm nay vào thống kê; cân nặng có tính.
+    - Tổng ngày dùng đúng quy tắc của `MealLogService.GetDailySummaryAsync`; `MealLogService` không bị sửa.
+  - **Code**: `ProgressService`, `ProgressController`, `ProgressDTOs`; `Program.cs` thêm đúng một dòng `AddScoped`.
+  - **Frontend**: `components/progress/` (panel, chart, thẻ tóm tắt). Tab tải lười (`React.lazy`); thêm `recharts` 3.11.3 và `react-is`. Bundle chính 535.28 kB → 537.64 kB; recharts nằm ở chunk riêng 462.13 kB, chỉ tải khi mở tab.
+  - **Tài liệu**: ADR `docs/decisions/0004-progress-api.md`.
+  - **Kiểm tra**: build `0 Warning(s)`; `493/493` test pass (thêm 47); `has-pending-model-changes` sạch; frontend `lint`/`tsc`/`build` exit 0. Chạy tay trên DB tạm LocalDB và kiểm giao diện bằng Edge headless: 23 PASS, 0 FAIL. DB tạm đã xóa.
+  - **Còn lại**:
+    - `npm audit` báo 2 lỗ hổng của `react-router`/`react-router-dom` (1 high, 1 moderate) có từ trước F1;
+    - `GlobalExceptionHandler` trả `ProblemDetails` với Content-Type `application/json` thay vì `application/problem+json`;
+    - README chưa liệt kê `/api/progress`, cũng như nhiều endpoint khác.

@@ -136,3 +136,15 @@
 - Merge `origin/main` (commit LICENSE `63123c9`, nội dung giống hệt) vào nhánh docs để `develop` cập nhật với `main` (`strict`).
 - Sửa tài liệu lỗi thời: front matter và ghi chú mục 1–6 của `PROJECT_STATUS.md`, check bắt buộc của GitFlow, trạng thái nạp Azure của S2-02, `AZURE_APP_SETTINGS.md` mục 4, cổng chạy API và phạm vi CI trong `README.md`.
 - Xác minh trên `develop` `9822aa3`: build `0 Warning(s), 0 Error(s)`, `446/446` tests pass, `has-pending-model-changes` sạch; frontend `lint`/`tsc`/`build` exit 0.
+
+
+### 2026-12-08T10:30:00+07:00 | feature/f1-progress | F1
+- Thêm tab "Tiến trình" và `GET /api/progress?metric=calories|macros|weight&days=7|30|90` (0 migration):
+  - mỗi ngày giờ Việt Nam một điểm, ngày trống là `null`; mục tiêu hiệu lực theo từng ngày (`TargetDate` lớn nhất ≤ D), vẽ bậc thang;
+  - thống kê: trung bình, số ngày có dữ liệu, "đạt X/Y ngày" trong sai số 10%; calories/macros không tính hôm nay, cân nặng có tính;
+  - tổng ngày theo đúng quy tắc của `MealLogService.GetDailySummaryAsync` (có test đối chiếu); `MealLogService` không bị sửa; `Program.cs` thêm 1 dòng `AddScoped`;
+  - frontend `components/progress/` tải lười; thêm `recharts` 3.11.3 và `react-is`; ADR `docs/decisions/0004-progress-api.md`.
+- Xác minh:
+  - build `0 Warning(s), 0 Error(s)`, `493/493` tests pass (thêm 47), `has-pending-model-changes` sạch;
+  - frontend `lint`/`tsc`/`build` exit 0; bundle chính 535.28 kB → 537.64 kB, chunk `ProgressPanel` 462.13 kB tải khi mở tab; `npm test` CHƯA CHẠY (chưa có script);
+  - chạy tay trên DB tạm LocalDB `SmartMacroF1Check_20261208094108` và kiểm giao diện bằng Edge headless: 23 PASS, 0 FAIL; DB tạm đã xóa.
