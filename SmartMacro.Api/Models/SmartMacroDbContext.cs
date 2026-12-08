@@ -43,6 +43,10 @@ public partial class SmartMacroDbContext : DbContext
 
     public virtual DbSet<DailyCheckin> DailyCheckins { get; set; }
 
+    public virtual DbSet<ExerciseLog> ExerciseLogs { get; set; }
+
+    public virtual DbSet<ExerciseSet> ExerciseSets { get; set; }
+
     //protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     //    => optionsBuilder.UseSqlServer("Name=ConnectionStrings:DefaultConnection");
 
@@ -547,6 +551,73 @@ public partial class SmartMacroDbContext : DbContext
                 .HasForeignKey(d => d.UserId)
                 .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("FK_daily_checkins_user");
+        });
+
+        // F3 (ADR 0006): nhật ký bài tập, hai bảng mới. Không có navigation trên User nên bảng users không đổi.
+        // Không dùng lại activity_logs (activity_name không Unicode, kcal_burned và duration_minutes NOT NULL).
+        modelBuilder.Entity<ExerciseLog>(entity =>
+        {
+            entity.HasKey(e => e.ExerciseLogId);
+
+            entity.ToTable("exercise_logs");
+
+            entity.HasIndex(e => new { e.UserId, e.LogDate }, "IX_exercise_logs_user_date");
+
+            entity.Property(e => e.ExerciseLogId).HasColumnName("exercise_log_id");
+            entity.Property(e => e.UserId).HasColumnName("user_id");
+            entity.Property(e => e.LogDate).HasColumnName("log_date");
+            entity.Property(e => e.ExerciseType)
+                .HasMaxLength(10)
+                .IsUnicode(false)
+                .HasColumnName("exercise_type");
+            entity.Property(e => e.CompendiumCode)
+                .HasMaxLength(5)
+                .IsUnicode(false)
+                .HasColumnName("compendium_code");
+            entity.Property(e => e.ExerciseName)
+                .HasMaxLength(150)
+                .HasColumnName("exercise_name");
+            entity.Property(e => e.DurationMinutes).HasColumnName("duration_minutes");
+            entity.Property(e => e.Met)
+                .HasColumnType("decimal(4, 1)")
+                .HasColumnName("met");
+            entity.Property(e => e.BodyWeightKg)
+                .HasColumnType("decimal(5, 2)")
+                .HasColumnName("body_weight_kg");
+            entity.Property(e => e.EstimatedKcal)
+                .HasColumnType("decimal(7, 2)")
+                .HasColumnName("estimated_kcal");
+            entity.Property(e => e.CreatedAt)
+                .HasPrecision(3)
+                .HasDefaultValueSql("(sysdatetime())")
+                .HasColumnName("created_at");
+
+            entity.HasOne<User>().WithMany()
+                .HasForeignKey(d => d.UserId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("FK_exercise_logs_user");
+        });
+
+        modelBuilder.Entity<ExerciseSet>(entity =>
+        {
+            entity.HasKey(e => e.ExerciseSetId);
+
+            entity.ToTable("exercise_sets");
+
+            entity.HasIndex(e => new { e.ExerciseLogId, e.SetNumber }, "UQ_exercise_sets_log_number").IsUnique();
+
+            entity.Property(e => e.ExerciseSetId).HasColumnName("exercise_set_id");
+            entity.Property(e => e.ExerciseLogId).HasColumnName("exercise_log_id");
+            entity.Property(e => e.SetNumber).HasColumnName("set_number");
+            entity.Property(e => e.Reps).HasColumnName("reps");
+            entity.Property(e => e.WeightKg)
+                .HasColumnType("decimal(5, 2)")
+                .HasColumnName("weight_kg");
+
+            entity.HasOne(d => d.ExerciseLog).WithMany(p => p.Sets)
+                .HasForeignKey(d => d.ExerciseLogId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("FK_exercise_sets_log");
         });
 
         OnModelCreatingPartial(modelBuilder);
