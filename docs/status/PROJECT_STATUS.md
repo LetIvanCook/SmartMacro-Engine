@@ -1,13 +1,13 @@
 ---
-last_run: 2026-12-08T10:30:00+07:00
-last_commit: f87da9e (feature/f1-progress)
-run_type: feature (F1)
+last_run: 2026-12-08T11:55:00+07:00
+last_commit: 112cd51 (feature/f4-onboarding)
+run_type: feature (F4)
 health: YELLOW
 ---
 # Trạng thái dự án: SmartMacro Engine
 
 ## 1. Tóm tắt trong 5 dòng
-> **Ghi chú (REL-01, 2026-12-08):** mục 1–6 là bản khảo sát ngày 2026-10-31 và đã cũ (ví dụ: 201 test, .NET 8, nhánh `feature/scheduled-competitor-research`). Trạng thái hiện tại nằm ở các mục "Cập nhật" cuối mục 7, mới nhất là F1.
+> **Ghi chú (REL-01, 2026-12-08):** mục 1–6 là bản khảo sát ngày 2026-10-31 và đã cũ (ví dụ: 201 test, .NET 8, nhánh `feature/scheduled-competitor-research`). Trạng thái hiện tại nằm ở các mục "Cập nhật" cuối mục 7, mới nhất là F4.
 
 SmartMacro Engine là hệ thống tối ưu hóa dinh dưỡng tự động dựa trên ràng buộc (Linear Programming với Google OR-Tools GLOP Solver), gồm Backend API (.NET 10 LTS / EF Core 10 / SQL Server), module AI Competitor Research (Playwright + Claude API) và Frontend React 19 + TypeScript (`SmartMacro.Web`) [ĐÃ XÁC MINH: `README.md:1-36`, `SmartMacro.Api/SmartMacro.Api.csproj:4`, `SmartMacro.Web/package.json:1-39`].
 Dự án đã hoàn tất Phase 4 (Integration & Hardening - release `v1.0.0` trên `main` ngày 2026-08-21, kèm giải quyết 4 backlog issues `#6`, `#7`, `#8`, `#9` trên `develop`), hoàn thành Sprint 1 Frontend (Auth Flow), và vừa phát triển xong tính năng AI Competitor Research tự động theo lịch trên nhánh `feature/scheduled-competitor-research` [ĐÃ XÁC MINH: `audit_report_v3.md:1-95`, commits `a2bfc8b`, `9e2b8b6`, `d23b1ec`].
@@ -246,3 +246,25 @@ Việc quan trọng nhất cần làm ngay là vá các lỗ hổng dependency m
     - `npm audit` báo 2 lỗ hổng của `react-router`/`react-router-dom` (1 high, 1 moderate) có từ trước F1;
     - `GlobalExceptionHandler` trả `ProblemDetails` với Content-Type `application/json` thay vì `application/problem+json`;
     - README chưa liệt kê `/api/progress`, cũng như nhiều endpoint khác.
+
+- **Cập nhật F4 (`feature/f4-onboarding`, 0 migration)**: Wizard đăng ký 4 bước và whitelist hồ sơ khi đăng ký.
+  - **Backend**: `POST /api/auth/register` kiểm tra `biologicalSex` (`male`/`female`), `activityLevel` (5 khóa của `PalByActivityLevel`) và `goalType` (`GoalTypes`), lấy từ `EnergyRuleConstants`.
+    - Giá trị được chuẩn hóa (trim, chữ thường) rồi mới lưu.
+    - Ngày sinh phải trong `[1900-01-01, IAppClock.Today]`; mốc 1900 là lựa chọn thiết kế.
+    - Sai thì trả 400 ProblemDetails. Email trùng vẫn trả 409 và vẫn được kiểm tra trước.
+    - URL, DTO, đăng nhập và schema không đổi. `AuthService` nhận thêm `IAppClock`.
+  - **Test**: thêm 24 test (19 unit, 5 integration). 12 file integration test đổi payload `"active"` → `"moderate"`, `"maintain"` → `"maintenance"`, không đổi logic hay assertion.
+  - **Frontend**: `/register` thành wizard `components/onboarding/` gồm 4 bước: Mục tiêu, Mức vận động, Thông tin cơ thể, Tài khoản.
+    - Có thanh tiến độ và nút Quay lại; dữ liệu được giữ khi quay lại; hiển thị tốt ở 390px.
+    - Sau khi tạo tài khoản: lưu số đo đầu tiên qua `PUT /api/body-metrics/{date}`. Nếu bị 400 "ngày ở tương lai", thử lại một lần với ngày hôm trước. Lỗi khác chỉ hiện cảnh báo, tài khoản vẫn được tạo.
+    - Màn hình tóm tắt lấy số từ `GET /api/workout-suggestions/today`; frontend không tính BMR/TDEE.
+    - Token được gắn theo từng request; `setAuth` chỉ chạy khi bấm "Vào trang chính".
+    - Không đổi route, store, `client.ts`, `useAuth`, `LoginPage` hay `DashboardPlaceholderPage`. Không thêm package.
+  - **Tài liệu**: ADR `docs/decisions/0005-onboarding-and-profile-whitelist.md`.
+  - **Kiểm tra**: build `0 Warning(s)`; `538/538` test pass (514 trên `develop` + 24); `has-pending-model-changes` sạch; frontend `lint`/`tsc`/`build` exit 0, bundle chính 537,64 kB → 549,81 kB. Chạy tay trên DB tạm LocalDB `SmartMacroF4Check_20261208114506` và kiểm giao diện bằng Edge headless ở 390px: 66 PASS, 0 FAIL. DB tạm đã xóa.
+  - **Backlog mới**:
+    - `PUT /api/users/{id}` vẫn nhận giá trị hồ sơ tùy ý (chưa áp whitelist);
+    - dữ liệu cũ có giá trị sai (như `'string'`) chưa được rà hay sửa;
+    - nút "Đăng xuất" ở màn hình hẹp chỉ có biểu tượng, không có `title` hay `aria-label` (`DashboardPlaceholderPage.tsx`);
+    - việc thử lại với ngày hôm trước dựa vào chữ "tương lai" trong thông điệp của `BodyMetricService`;
+    - Chương 3 vẫn dùng tập giá trị khác code (`very_active`, `cut`/`maintain`/`bulk`/`recomp`).
