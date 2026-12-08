@@ -31,7 +31,7 @@ public class OptimizationErrorHandlingIntegrationTests : IClassFixture<CustomWeb
             FullName = "Solver Error Test User",
             DateOfBirth = new DateOnly(1990, 1, 1),
             BiologicalSex = "male",
-            ActivityLevel = "active",
+            ActivityLevel = "moderate",
             GoalType = "cutting"
         };
         var response = await client.PostAsJsonAsync("/api/auth/register", request);

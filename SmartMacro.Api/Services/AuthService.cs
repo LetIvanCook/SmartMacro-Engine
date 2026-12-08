@@ -3,6 +3,7 @@ using System.Security.Claims;
 using System.Text;
 using Microsoft.IdentityModel.Tokens;
 using SmartMacro.Api.DTOs;
+using SmartMacro.Api.Engines;
 using SmartMacro.Api.Exceptions;
 using SmartMacro.Api.Interfaces;
 using SmartMacro.Api.Models;
@@ -16,12 +17,20 @@ public class AuthService : IAuthService
     private readonly IUserService _userService;
     private readonly IConfiguration _configuration;
     private readonly SmartMacroDbContext _dbContext;
+    private readonly IAppClock _clock;
 
-    public AuthService(IUserService userService, IConfiguration configuration, SmartMacroDbContext dbContext)
+    /// <summary>
+    /// Ngày sinh sớm nhất được nhận khi đăng ký. Lựa chọn thiết kế (F4, ADR 0005), không có nguồn khoa học:
+    /// chỉ để chặn giá trị rõ ràng vô lý, ví dụ DateOnly mặc định 0001-01-01 khi client bỏ trống trường.
+    /// </summary>
+    public static readonly DateOnly MinDateOfBirth = new(1900, 1, 1);
+
+    public AuthService(IUserService userService, IConfiguration configuration, SmartMacroDbContext dbContext, IAppClock clock)
     {
         _userService = userService;
         _configuration = configuration;
         _dbContext = dbContext;
+        _clock = clock;
     }
 
     public async Task<AuthResponseDto> RegisterAsync(RegisterRequestDto request)
@@ -33,6 +42,9 @@ public class AuthService : IAuthService
             throw new ConflictException("Email đã được sử dụng.");
         }
 
+        // 1b. Kiểm tra hồ sơ (F4). Chạy sau bước tra email để email trùng vẫn trả 409 như trước.
+        var profile = ValidateProfile(request);
+
         // 2. Hash password
         var passwordHash = BCrypt.Net.BCrypt.HashPassword(request.Password);
 
@@ -43,9 +55,9 @@ public class AuthService : IAuthService
             PasswordHash = passwordHash,
             FullName = request.FullName,
             DateOfBirth = request.DateOfBirth,
-            BiologicalSex = request.BiologicalSex,
-            ActivityLevel = request.ActivityLevel,
-            GoalType = request.GoalType,
+            BiologicalSex = profile.BiologicalSex,
+            ActivityLevel = profile.ActivityLevel,
+            GoalType = profile.GoalType,
             Status = "active",
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
@@ -78,6 +90,44 @@ public class AuthService : IAuthService
             Email = createdUser.Email,
             FullName = createdUser.FullName
         };
+    }
+
+    /// <summary>
+    /// Whitelist hồ sơ khi đăng ký (F4, ADR 0005). Tập giá trị lấy từ <see cref="EnergyRuleConstants"/>,
+    /// cùng tập mà bộ tính BMR/TDEE nhận. Giá trị được chuẩn hóa (bỏ khoảng trắng, chữ thường) rồi mới
+    /// so khớp và lưu, nên "Male" vẫn hợp lệ như trước. Sai thì ném ArgumentException (400 ProblemDetails).
+    /// </summary>
+    private (string BiologicalSex, string ActivityLevel, string GoalType) ValidateProfile(RegisterRequestDto request)
+    {
+        var sex = EnergyRuleConstants.NormalizeProfileValue(request.BiologicalSex);
+        if (sex is not (EnergyRuleConstants.SexMale or EnergyRuleConstants.SexFemale))
+        {
+            throw new ArgumentException(
+                $"Giới tính sinh học không hợp lệ. Giá trị hợp lệ: {EnergyRuleConstants.SexMale}, {EnergyRuleConstants.SexFemale}.");
+        }
+
+        var activity = EnergyRuleConstants.NormalizeProfileValue(request.ActivityLevel);
+        if (activity is null || !EnergyRuleConstants.PalByActivityLevel.ContainsKey(activity))
+        {
+            throw new ArgumentException(
+                $"Mức vận động không hợp lệ. Giá trị hợp lệ: {string.Join(", ", EnergyRuleConstants.PalByActivityLevel.Keys)}.");
+        }
+
+        var goal = EnergyRuleConstants.NormalizeProfileValue(request.GoalType);
+        if (goal is null || !EnergyRuleConstants.GoalTypes.Contains(goal))
+        {
+            throw new ArgumentException(
+                $"Mục tiêu không hợp lệ. Giá trị hợp lệ: {EnergyRuleConstants.GoalCutting}, {EnergyRuleConstants.GoalMaintenance}, {EnergyRuleConstants.GoalBulking}.");
+        }
+
+        var today = _clock.Today;
+        if (request.DateOfBirth < MinDateOfBirth || request.DateOfBirth > today)
+        {
+            throw new ArgumentException(
+                $"Ngày sinh phải từ {MinDateOfBirth:yyyy-MM-dd} đến hôm nay ({today:yyyy-MM-dd}).");
+        }
+
+        return (sex, activity, goal);
     }
 
     public async Task<AuthResponseDto> LoginAsync(LoginRequestDto request)

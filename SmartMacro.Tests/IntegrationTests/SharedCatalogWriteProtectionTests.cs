@@ -40,7 +40,7 @@ public class SharedCatalogWriteProtectionTests : IClassFixture<CustomWebApplicat
             DateOfBirth = new DateOnly(1995, 6, 15),
             BiologicalSex = "male",
             ActivityLevel = "moderate",
-            GoalType = "maintain"
+            GoalType = "maintenance"
         });
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 

@@ -32,7 +32,7 @@ public class FoodCategoryIntegrationTests : IClassFixture<CustomWebApplicationFa
             FullName = "Category Test User",
             DateOfBirth = new DateOnly(1990, 1, 1),
             BiologicalSex = "male",
-            ActivityLevel = "active",
+            ActivityLevel = "moderate",
             GoalType = "cutting"
         };
         var response = await _client.PostAsJsonAsync("/api/auth/register", request);

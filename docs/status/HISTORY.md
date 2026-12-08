@@ -160,8 +160,22 @@
   - chạy tay trên DB tạm LocalDB `SmartMacroF1Check_20261208094108` và kiểm giao diện bằng Edge headless: 23 PASS, 0 FAIL; DB tạm đã xóa.
 
 
+
+### 2026-12-08T11:55:00+07:00 | feature/f4-onboarding | F4
+- Whitelist hồ sơ ở `POST /api/auth/register` (0 migration, không đổi hợp đồng API):
+  - giới tính, mức vận động và mục tiêu phải thuộc tập trong `EnergyRuleConstants`, được chuẩn hóa rồi mới lưu;
+  - ngày sinh phải trong `[1900-01-01, hôm nay theo giờ Việt Nam]`;
+  - sai thì trả 400 ProblemDetails; email trùng vẫn 409;
+  - 12 file integration test đổi payload `"active"`/`"maintain"` sang giá trị hợp lệ.
+- `/register` thành wizard 4 bước (`components/onboarding/`). Sau khi tạo tài khoản: lưu số đo đầu tiên (thử lại một lần với ngày hôm trước nếu bị 400 "ngày ở tương lai"), hiện tóm tắt từ `GET /api/workout-suggestions/today`, chỉ `setAuth` khi bấm "Vào trang chính". ADR `docs/decisions/0005-onboarding-and-profile-whitelist.md`.
+- Xác minh:
+  - build `0 Warning(s), 0 Error(s)`, `538/538` tests pass (thêm 24), `has-pending-model-changes` sạch;
+  - frontend `lint`/`tsc`/`build` exit 0; `npm test` CHƯA CHẠY (chưa có script);
+  - chạy tay trên DB tạm LocalDB `SmartMacroF4Check_20261208114506` và Edge headless ở 390px: 66 PASS, 0 FAIL; DB tạm đã xóa.
+
 ### 2026-12-08T12:30:00+07:00 | feature/f2-daily-log | F2
 - Thêm nhật ký hằng ngày nhập tay (nước, bước chân, giờ ngủ), migration `AddDailyLogs` chỉ thêm 2 bảng `water_logs` và `daily_checkins` (FK `ON DELETE CASCADE` tới `users`, không CHECK, không đổi bảng cũ).
 - API: `GET`/`POST /api/water-logs`, `DELETE /api/water-logs/{id}`, `GET /api/daily-checkins`, `PUT /api/daily-checkins/{date}`; user từ JWT, ngày theo `IAppClock`, ngày tương lai trả 400; giới hạn 1–5000 ml, 0–100000 bước, 0–1440 phút (lựa chọn thiết kế); `PUT` cả hai `null` xóa dữ liệu ngày.
 - Frontend: thẻ "Nhật Ký Hằng Ngày (nhập tay)" trên tab tổng quan; `DashboardPlaceholderPage.tsx` chỉ thêm 1 import và 1 dòng JSX. ADR `docs/decisions/0005-daily-log.md`.
 - Xác minh: build `0 Warning(s), 0 Error(s)`, `565/565` tests pass (thêm 51), `has-pending-model-changes` sạch; frontend `lint`/`tsc`/`build` exit 0; chạy tay trên LocalDB tạm (từ đầu + nâng cấp từ `AddFoodSourceReference` có dữ liệu bằng script idempotent): 38 PASS, 0 FAIL; giao diện Edge headless: 21 PASS, 0 FAIL; DB tạm đã xóa. Chưa áp lên Azure.
+
