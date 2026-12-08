@@ -1,10 +1,10 @@
-// Khớp SmartMacro.Api/DTOs/ProgressDTOs.cs (GET /api/progress, F1).
+// Khớp SmartMacro.Api/DTOs/ProgressDTOs.cs (GET /api/progress, F1 và F1b).
 
-export type ProgressMetric = "calories" | "macros" | "weight";
+export type ProgressMetric = "calories" | "macros" | "weight" | "water" | "steps" | "sleep";
 
 export type ProgressDays = 7 | 30 | 90;
 
-/** kcal | protein_g | carbs_g | fat_g | weight_kg (có thể thêm khóa mới sau này). */
+/** kcal | protein_g | carbs_g | fat_g | weight_kg | water_ml | steps | sleep_hours (có thể thêm sau này). */
 export type ProgressSeriesKey = string;
 
 export interface ProgressPointDto {
@@ -22,7 +22,7 @@ export interface ProgressSummaryDto {
   daysWithTarget: number;
   daysWithinTarget: number | null;
   tolerancePercent: number;
-  /** True nếu hôm nay không được tính vào thống kê (calories, macros). */
+  /** True nếu hôm nay không được tính vào thống kê (calories, macros, water, steps). */
   excludesToday: boolean;
 }
 

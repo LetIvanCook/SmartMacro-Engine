@@ -20,9 +20,24 @@ const METRIC_OPTIONS: { value: ProgressMetric; label: string }[] = [
   { value: "calories", label: "Calories" },
   { value: "macros", label: "Macros" },
   { value: "weight", label: "Cân nặng" },
+  { value: "water", label: "Nước" },
+  { value: "steps", label: "Bước chân" },
+  { value: "sleep", label: "Giấc ngủ" },
 ];
 
 const DAY_OPTIONS: ProgressDays[] = [7, 30, 90];
+
+const NO_MEAL_DATA = "Chưa có nhật ký bữa ăn nào trong khoảng này.";
+const DAILY_LOG_HINT = "Nhập ở thẻ Nhật Ký Hằng Ngày trong tab Tổng quan.";
+
+const EMPTY_MESSAGES: Record<ProgressMetric, string> = {
+  calories: NO_MEAL_DATA,
+  macros: NO_MEAL_DATA,
+  weight: "Chưa có số đo cân nặng nào trong khoảng này. Nhập số đo ở tab Tổng quan.",
+  water: `Chưa có lần uống nước nào trong khoảng này. ${DAILY_LOG_HINT}`,
+  steps: `Chưa có số bước chân nào trong khoảng này. ${DAILY_LOG_HINT}`,
+  sleep: `Chưa có giờ ngủ nào trong khoảng này. ${DAILY_LOG_HINT}`,
+};
 
 function optionClass(active: boolean): string {
   return `px-3 py-1.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
@@ -75,6 +90,8 @@ export default function ProgressPanel() {
   const data = state.kind === "ok" ? state.data : null;
   const hasAnyValue = data?.series.some((s) => s.points.some((p) => p.value !== null)) ?? false;
   const excludesToday = data?.series.some((s) => s.summary.excludesToday) ?? false;
+  const hasTargetLine = metric === "calories" || metric === "macros";
+  const isManualEntry = metric === "water" || metric === "steps" || metric === "sleep";
 
   return (
     <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 space-y-5">
@@ -87,12 +104,12 @@ export default function ProgressPanel() {
           <p className="text-xs text-slate-400">
             {data
               ? `Từ ${formatFullDate(data.from)} đến ${formatFullDate(data.to)} (giờ Việt Nam).`
-              : "Theo dõi năng lượng, macro và cân nặng theo ngày."}
+              : "Theo dõi năng lượng, macro, cân nặng, nước, bước chân và giấc ngủ theo ngày."}
           </p>
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <div role="group" aria-label="Chỉ số" className="flex gap-1 bg-slate-950/60 p-1 rounded-xl border border-slate-800">
+          <div role="group" aria-label="Chỉ số" className="flex flex-wrap gap-1 bg-slate-950/60 p-1 rounded-xl border border-slate-800">
             {METRIC_OPTIONS.map((option) => (
               <button
                 key={option.value}
@@ -141,9 +158,7 @@ export default function ProgressPanel() {
         <>
           {!hasAnyValue && (
             <p className="p-3 rounded-xl border border-slate-700 bg-slate-950/60 text-sm text-slate-300">
-              {metric === "weight"
-                ? "Chưa có số đo cân nặng nào trong khoảng này. Nhập số đo ở tab Tổng quan."
-                : "Chưa có nhật ký bữa ăn nào trong khoảng này."}
+              {EMPTY_MESSAGES[metric]}
             </p>
           )}
 
@@ -151,8 +166,10 @@ export default function ProgressPanel() {
 
           <p className="text-xs text-slate-400">
             Ngày không có dữ liệu để trống (không tính là 0).
-            {metric !== "weight" && " Đường nét đứt là mục tiêu của từng ngày."}
+            {hasTargetLine && " Đường nét đứt là mục tiêu của từng ngày."}
             {excludesToday && " Thống kê không tính hôm nay (ngày chưa kết thúc)."}
+            {metric === "sleep" && " Giờ ngủ tính cho ngày thức dậy."}
+            {isManualEntry && " Đây là dữ liệu nhập tay."}
           </p>
 
           <ProgressSummaryCards series={data.series} />
