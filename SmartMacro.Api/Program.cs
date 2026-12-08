@@ -221,7 +221,7 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
 var app = builder.Build();
 
 app.UseForwardedHeaders();
-app.UseExceptionHandler(); // Phải nằm trên cùng của request pipeline
+// Request logging đứng ngoài UseExceptionHandler để ghi status cuối cùng (404/400...), không phải 500 + Error.
 app.UseSerilogRequestLogging(options =>
 {
     options.MessageTemplate =
@@ -231,6 +231,7 @@ app.UseSerilogRequestLogging(options =>
         diagnosticContext.Set("CorrelationId", httpContext.TraceIdentifier);
     };
 });
+app.UseExceptionHandler(); // Trước mọi middleware còn lại, ngay sau request logging
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
