@@ -31,17 +31,23 @@ public class FoodCategoriesController : ControllerBase
         var category = await _foodCategoryService.CreateCategoryAsync(request);
         return CreatedAtAction(nameof(GetAll), null, category);
     }
+
+    // SEC-01: danh mục dùng chung, chưa có vai trò admin. PUT/DELETE luôn trả 403,
+    // không gọi service, không chạm DB. GET và POST giữ nguyên.
+    private const string SharedCategoryWriteForbiddenDetail =
+        "Danh mục thực phẩm dùng chung không được sửa hoặc xóa qua API.";
+
     [HttpPut("{id}")]
-    public async Task<ActionResult<FoodCategoryResponseDto>> Update(short id, [FromBody] UpdateFoodCategoryRequestDto request)
+    public ActionResult<FoodCategoryResponseDto> Update(short id, [FromBody] UpdateFoodCategoryRequestDto request)
     {
-        var category = await _foodCategoryService.UpdateCategoryAsync(id, request);
-        return Ok(category);
+        return Problem(statusCode: StatusCodes.Status403Forbidden, title: "Forbidden",
+            detail: SharedCategoryWriteForbiddenDetail);
     }
 
     [HttpDelete("{id}")]
-    public async Task<ActionResult> Delete(short id)
+    public ActionResult Delete(short id)
     {
-        await _foodCategoryService.DeleteCategoryAsync(id);
-        return NoContent();
+        return Problem(statusCode: StatusCodes.Status403Forbidden, title: "Forbidden",
+            detail: SharedCategoryWriteForbiddenDetail);
     }
 }

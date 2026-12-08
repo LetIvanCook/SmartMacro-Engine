@@ -73,7 +73,7 @@ public class FoodCategoryIntegrationTests : IClassFixture<CustomWebApplicationFa
     }
 
     [Fact]
-    public async Task Update_ValidData_ReturnsOk()
+    public async Task Update_ValidData_ReturnsForbidden_AndCategoryUnchanged()
     {
         await AuthenticateAsync();
 
@@ -84,26 +84,28 @@ public class FoodCategoryIntegrationTests : IClassFixture<CustomWebApplicationFa
         var updateRequest = new UpdateFoodCategoryRequestDto { CategoryName = $"Updated_{Guid.NewGuid()}" };
         var response = await _client.PutAsJsonAsync($"/api/food-categories/{created!.CategoryId}", updateRequest);
 
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        // SEC-01: PUT /api/food-categories/{id} luôn bị chặn (dữ liệu dùng chung, chưa có vai trò admin)
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
 
         var getResp = await _client.GetAsync("/api/food-categories");
         var categories = await getResp.Content.ReadFromJsonAsync<List<FoodCategoryResponseDto>>();
-        categories!.First(c => c.CategoryId == created.CategoryId).CategoryName.Should().Be(updateRequest.CategoryName);
+        categories!.First(c => c.CategoryId == created.CategoryId).CategoryName.Should().Be(createRequest.CategoryName);
     }
 
     [Fact]
-    public async Task Update_NonExistentId_ReturnsNotFound()
+    public async Task Update_NonExistentId_ReturnsForbidden()
     {
         await AuthenticateAsync();
 
         var updateRequest = new UpdateFoodCategoryRequestDto { CategoryName = "NonExistent" };
         var response = await _client.PutAsJsonAsync("/api/food-categories/32000", updateRequest);
 
-        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        // SEC-01: bị chặn trước khi tìm danh mục, nên id không tồn tại cũng trả 403
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
     [Fact]
-    public async Task Delete_ExistingId_ReturnsNoContent()
+    public async Task Delete_ExistingId_ReturnsForbidden_AndCategoryStillExists()
     {
         await AuthenticateAsync();
 
@@ -113,21 +115,26 @@ public class FoodCategoryIntegrationTests : IClassFixture<CustomWebApplicationFa
 
         var response = await _client.DeleteAsync($"/api/food-categories/{created!.CategoryId}");
 
-        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        // SEC-01: DELETE /api/food-categories/{id} luôn bị chặn
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+        var categories = await _client.GetFromJsonAsync<List<FoodCategoryResponseDto>>("/api/food-categories");
+        categories.Should().Contain(c => c.CategoryId == created.CategoryId);
     }
 
     [Fact]
-    public async Task Delete_NonExistentId_ReturnsNotFound()
+    public async Task Delete_NonExistentId_ReturnsForbidden()
     {
         await AuthenticateAsync();
 
         var response = await _client.DeleteAsync("/api/food-categories/32000");
 
-        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        // SEC-01: bị chặn trước khi tìm danh mục, nên id không tồn tại cũng trả 403
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
     [Fact]
-    public async Task Delete_CategoryWithLinkedFood_ReturnsConflict()
+    public async Task Delete_CategoryWithLinkedFood_ReturnsForbidden()
     {
         await AuthenticateAsync();
 
@@ -149,8 +156,9 @@ public class FoodCategoryIntegrationTests : IClassFixture<CustomWebApplicationFa
         var createFoodResp = await _client.PostAsJsonAsync("/api/foods", createFoodReq);
         createFoodResp.StatusCode.Should().Be(HttpStatusCode.Created);
 
-        // 3. Try to delete Category -> Conflict
+        // 3. Try to delete Category -> 403 (SEC-01: chặn ở controller, trước kiểm tra 409 Conflict của
+        //    FoodCategoryService.DeleteCategoryAsync; nhánh Conflict đó hiện không còn đường gọi qua API)
         var deleteResp = await _client.DeleteAsync($"/api/food-categories/{category.CategoryId}");
-        deleteResp.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        deleteResp.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 }
