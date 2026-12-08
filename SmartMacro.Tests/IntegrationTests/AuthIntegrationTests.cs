@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using FluentAssertions;
+using Microsoft.AspNetCore.Mvc;
 using SmartMacro.Api.DTOs;
 
 namespace SmartMacro.Tests.IntegrationTests;
@@ -255,5 +256,83 @@ public class AuthIntegrationTests : IClassFixture<CustomWebApplicationFactory>
 
         // Assert 2
         refreshResponse.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    // ── F4: whitelist hồ sơ khi đăng ký ─────────────────────────────────────────
+
+    [Theory]
+    [InlineData("string", "moderate", "maintenance")]
+    [InlineData("male", "string", "maintenance")]
+    [InlineData("male", "moderate", "string")]
+    public async Task Register_ProfileValueOutsideWhitelist_Returns400ProblemDetailsAndCreatesNoUser(
+        string sex, string activity, string goal)
+    {
+        var email = $"whitelist{Guid.NewGuid()}@example.com";
+        var invalid = new RegisterRequestDto
+        {
+            Email = email,
+            Password = "Password123!",
+            FullName = "Whitelist User",
+            DateOfBirth = new DateOnly(1995, 6, 15),
+            BiologicalSex = sex,
+            ActivityLevel = activity,
+            GoalType = goal
+        };
+
+        var response = await _client.PostAsJsonAsync("/api/auth/register", invalid);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        problem!.Status.Should().Be(400);
+        problem.Title.Should().Be("Bad Request");
+        problem.Detail.Should().Contain("không hợp lệ");
+
+        // Không có dòng users nào được tạo: đăng ký lại cùng email với giá trị hợp lệ vẫn thành công.
+        invalid.BiologicalSex = "male";
+        invalid.ActivityLevel = "moderate";
+        invalid.GoalType = "maintenance";
+        var retry = await _client.PostAsJsonAsync("/api/auth/register", invalid);
+        retry.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task Register_MissingDateOfBirth_Returns400ProblemDetails()
+    {
+        // Thiếu trường dateOfBirth thì DateOnly nhận giá trị mặc định 0001-01-01, trước mốc 1900-01-01.
+        var payload = new
+        {
+            email = $"nodob{Guid.NewGuid()}@example.com",
+            password = "Password123!",
+            fullName = "No Dob User",
+            biologicalSex = "female",
+            activityLevel = "light",
+            goalType = "cutting"
+        };
+
+        var response = await _client.PostAsJsonAsync("/api/auth/register", payload);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        problem!.Detail.Should().Contain("Ngày sinh");
+    }
+
+    [Fact]
+    public async Task Register_AllWizardValues_ReturnsOk()
+    {
+        // Đúng các giá trị frontend gửi: chữ thường, thuộc tập của EnergyRuleConstants.
+        var request = new RegisterRequestDto
+        {
+            Email = $"wizard{Guid.NewGuid()}@example.com",
+            Password = "Password123!",
+            FullName = "Nguyễn Văn Wizard",
+            DateOfBirth = new DateOnly(2000, 2, 29),
+            BiologicalSex = "female",
+            ActivityLevel = "athlete",
+            GoalType = "bulking"
+        };
+
+        var response = await _client.PostAsJsonAsync("/api/auth/register", request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 }
