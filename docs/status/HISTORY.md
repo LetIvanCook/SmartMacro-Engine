@@ -136,3 +136,13 @@
 - Merge `origin/main` (commit LICENSE `63123c9`, nội dung giống hệt) vào nhánh docs để `develop` cập nhật với `main` (`strict`).
 - Sửa tài liệu lỗi thời: front matter và ghi chú mục 1–6 của `PROJECT_STATUS.md`, check bắt buộc của GitFlow, trạng thái nạp Azure của S2-02, `AZURE_APP_SETTINGS.md` mục 4, cổng chạy API và phạm vi CI trong `README.md`.
 - Xác minh trên `develop` `9822aa3`: build `0 Warning(s), 0 Error(s)`, `446/446` tests pass, `has-pending-model-changes` sạch; frontend `lint`/`tsc`/`build` exit 0.
+
+
+### 2026-12-08T09:30:00+07:00 | fix/sec-01-ownership-checks | SEC-01
+- Chặn truy cập dữ liệu của người dùng khác (không đổi URL, schema, package hay frontend):
+  - `GET`/`PUT`/`DELETE /api/users/{id}` và `GET /api/dashboard/{userId}/dashboard` so id trong URL với user id trong JWT; id của người khác trả 404, giống hệt id không tồn tại;
+  - `PUT`/`DELETE /api/foods/{id}` và `/api/food-categories/{id}` luôn trả 403 ProblemDetails (dữ liệu dùng chung, chưa có vai trò admin), không gọi service; `GET`/`POST` giữ nguyên;
+  - `UnauthorizedAccessException` → 401 ProblemDetails (thông điệp cố định) trong `GlobalExceptionHandler`;
+  - `Program.cs`: `UseSerilogRequestLogging` đứng trước `UseExceptionHandler`, nên 404/400 không còn bị log là `Error` "500".
+- Test: 8 test cũ của `UsersControllerTests` thêm dòng đặt người gọi (assertion giữ nguyên); 9 test cũ của `FoodIntegrationTests`/`FoodCategoryIntegrationTests` đổi kỳ vọng sang 403; thêm 21 test (`OwnershipIntegrationTests`, `SharedCatalogWriteProtectionTests`, `RequestLoggingOrderTests`, 1 test trong `ExceptionHandlerIntegrationTests`).
+- Xác minh: build `0 Warning(s), 0 Error(s)`, `467/467` tests pass, `has-pending-model-changes` sạch; frontend `lint`/`tsc`/`build` exit 0; chạy tay API thật trên DB tạm LocalDB `SmartMacroSecCheck_SEC01` với 2 người dùng: 22 PASS, 0 FAIL, log không có dòng `Error`; DB tạm đã xóa.

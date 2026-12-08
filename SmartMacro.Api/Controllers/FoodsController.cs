@@ -40,18 +40,24 @@ public class FoodsController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = food.FoodId }, food);
     }
 
+    // SEC-01: danh mục thực phẩm là dữ liệu dùng chung (VTN-FCT 2007, USDA, món người dùng thêm) và
+    // chưa có vai trò admin hay CreatedBy để biết ai được sửa. Vì vậy PUT/DELETE luôn trả 403,
+    // không gọi service, không chạm DB. GET và POST giữ nguyên.
+    private const string SharedCatalogWriteForbiddenDetail =
+        "Dữ liệu thực phẩm dùng chung không được sửa hoặc xóa qua API.";
+
     [HttpPut("{id}")]
-    public async Task<ActionResult<FoodResponseDto>> Update(
+    public ActionResult<FoodResponseDto> Update(
         long id, [FromBody] UpdateFoodRequestDto request)
     {
-        var food = await _foodService.UpdateFoodAsync(id, request);
-        return Ok(food);
+        return Problem(statusCode: StatusCodes.Status403Forbidden, title: "Forbidden",
+            detail: SharedCatalogWriteForbiddenDetail);
     }
 
     [HttpDelete("{id}")]
-    public async Task<IActionResult> Delete(long id)
+    public IActionResult Delete(long id)
     {
-        await _foodService.DeleteFoodAsync(id);
-        return NoContent();
+        return Problem(statusCode: StatusCodes.Status403Forbidden, title: "Forbidden",
+            detail: SharedCatalogWriteForbiddenDetail);
     }
 }

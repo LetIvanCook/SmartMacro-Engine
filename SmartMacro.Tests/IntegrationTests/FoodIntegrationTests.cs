@@ -100,7 +100,7 @@ public class FoodIntegrationTests : IClassFixture<CustomWebApplicationFactory>
     }
 
     [Fact]
-    public async Task Update_ValidData_ReturnsOk()
+    public async Task Update_ValidData_ReturnsForbidden_AndFoodUnchanged()
     {
         await AuthenticateAsync();
 
@@ -126,16 +126,17 @@ public class FoodIntegrationTests : IClassFixture<CustomWebApplicationFactory>
 
         var response = await _client.PutAsJsonAsync($"/api/foods/{created!.FoodId}", updateReq);
 
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        // SEC-01: PUT /api/foods/{id} luôn bị chặn (dữ liệu dùng chung, chưa có vai trò admin)
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
 
         var getResp = await _client.GetAsync($"/api/foods/{created.FoodId}");
-        var updated = await getResp.Content.ReadFromJsonAsync<FoodResponseDto>();
-        updated!.FoodName.Should().Be(updateReq.FoodName);
-        updated.KcalPer100g.Should().Be(250);
+        var unchanged = await getResp.Content.ReadFromJsonAsync<FoodResponseDto>();
+        unchanged!.FoodName.Should().Be(createReq.FoodName);
+        unchanged.KcalPer100g.Should().Be(100);
     }
 
     [Fact]
-    public async Task Update_NonExistentId_ReturnsNotFound()
+    public async Task Update_NonExistentId_ReturnsForbidden()
     {
         await AuthenticateAsync();
 
@@ -150,11 +151,12 @@ public class FoodIntegrationTests : IClassFixture<CustomWebApplicationFactory>
 
         var response = await _client.PutAsJsonAsync("/api/foods/999999", updateReq);
 
-        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        // SEC-01: bị chặn trước khi tìm món, nên id không tồn tại cũng trả 403
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
     [Fact]
-    public async Task Delete_ExistingId_ReturnsNoContent()
+    public async Task Delete_ExistingId_ReturnsForbidden_AndFoodStillExists()
     {
         await AuthenticateAsync();
 
@@ -171,19 +173,21 @@ public class FoodIntegrationTests : IClassFixture<CustomWebApplicationFactory>
 
         var response = await _client.DeleteAsync($"/api/foods/{created!.FoodId}");
 
-        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        // SEC-01: DELETE /api/foods/{id} luôn bị chặn
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
 
         var getResp = await _client.GetAsync($"/api/foods/{created.FoodId}");
-        getResp.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        getResp.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     [Fact]
-    public async Task Delete_NonExistentId_ReturnsNotFound()
+    public async Task Delete_NonExistentId_ReturnsForbidden()
     {
         await AuthenticateAsync();
 
         var response = await _client.DeleteAsync("/api/foods/999999");
 
-        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        // SEC-01: bị chặn trước khi tìm món, nên id không tồn tại cũng trả 403
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 }

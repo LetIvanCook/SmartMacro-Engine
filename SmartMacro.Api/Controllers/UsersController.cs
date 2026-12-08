@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -21,9 +22,26 @@ public class UsersController : ControllerBase
         _mapper = mapper;
     }
 
+    /// <summary>
+    /// User id của người gọi, lấy từ claim <see cref="ClaimTypes.NameIdentifier"/> (claim "sub" của JWT).
+    /// </summary>
+    private bool TryGetCurrentUserId(out long userId)
+    {
+        var userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        return long.TryParse(userIdString, out userId);
+    }
+
+    // Chỉ chủ tài khoản được đọc/sửa/xóa. Id của người khác trả 404 giống hệt id không tồn tại,
+    // để không dò được tài khoản nào có thật. Kiểm tra trước khi gọi service, nên không chạm DB.
+
     [HttpGet("{id}")]
     public async Task<ActionResult<UserDto>> GetUser(long id)
     {
+        if (!TryGetCurrentUserId(out var currentUserId))
+            return Unauthorized();
+        if (id != currentUserId)
+            return NotFound();
+
         var user = await _userService.GetUserByIdAsync(id);
         if (user == null)
         {
@@ -38,6 +56,11 @@ public class UsersController : ControllerBase
     [HttpPut("{id}")]
     public async Task<IActionResult> UpdateUser(long id, [FromBody] UpdateUserRequestDto request)
     {
+        if (!TryGetCurrentUserId(out var currentUserId))
+            return Unauthorized();
+        if (id != currentUserId)
+            return NotFound();
+
         var user = await _userService.GetUserByIdAsync(id);
         if (user == null)
         {
@@ -54,6 +77,11 @@ public class UsersController : ControllerBase
     [HttpDelete("{id}")]
     public async Task<IActionResult> DeleteUser(long id)
     {
+        if (!TryGetCurrentUserId(out var currentUserId))
+            return Unauthorized();
+        if (id != currentUserId)
+            return NotFound();
+
         var user = await _userService.GetUserByIdAsync(id);
         if (user == null)
         {

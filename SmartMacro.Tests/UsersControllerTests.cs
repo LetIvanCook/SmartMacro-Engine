@@ -1,5 +1,7 @@
+using System.Security.Claims;
 using AutoMapper;
 using FluentAssertions;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -36,6 +38,20 @@ public class UsersControllerTests
         _sut = new UsersController(_userServiceMock.Object, _mapper);
     }
 
+    /// <summary>
+    /// SEC-01: controller chỉ phục vụ chính người gọi, nên mỗi test đặt người gọi (claim NameIdentifier
+    /// như JWT sau khi map "sub") trùng id đang test.
+    /// </summary>
+    private void SetCurrentUser(long userId)
+    {
+        var identity = new ClaimsIdentity(
+            new[] { new Claim(ClaimTypes.NameIdentifier, userId.ToString()) }, "Test");
+        _sut.ControllerContext = new ControllerContext
+        {
+            HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(identity) }
+        };
+    }
+
     [Fact]
     public async Task UpdateUser_WhenPartialPayload_ShouldOnlyUpdateProvidedFieldsAndKeepOthers()
     {
@@ -53,6 +69,7 @@ public class UsersControllerTests
             CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
         };
 
+        SetCurrentUser(1);
         _userServiceMock.Setup(x => x.GetUserByIdAsync(1))
             .ReturnsAsync(initialUser);
 
@@ -94,6 +111,7 @@ public class UsersControllerTests
             Status = "active"
         };
 
+        SetCurrentUser(2);
         _userServiceMock.Setup(x => x.GetUserByIdAsync(2))
             .ReturnsAsync(initialUser);
 
@@ -137,6 +155,7 @@ public class UsersControllerTests
             Status = "active"
         };
 
+        SetCurrentUser(3);
         _userServiceMock.Setup(x => x.GetUserByIdAsync(3))
             .ReturnsAsync(initialUser);
 
@@ -165,6 +184,7 @@ public class UsersControllerTests
     public async Task UpdateUser_WhenUserNotFound_ShouldReturnNotFound()
     {
         // Arrange
+        SetCurrentUser(999);
         _userServiceMock.Setup(x => x.GetUserByIdAsync(999))
             .ReturnsAsync((User?)null);
 
@@ -195,6 +215,7 @@ public class UsersControllerTests
             CreatedAt = new DateTime(2026, 2, 1, 10, 0, 0, DateTimeKind.Utc)
         };
 
+        SetCurrentUser(10);
         _userServiceMock.Setup(x => x.GetUserByIdAsync(10))
             .ReturnsAsync(user);
 
@@ -219,6 +240,7 @@ public class UsersControllerTests
     public async Task GetUser_WhenUserNotFound_ShouldReturnNotFound()
     {
         // Arrange
+        SetCurrentUser(404);
         _userServiceMock.Setup(x => x.GetUserByIdAsync(404))
             .ReturnsAsync((User?)null);
 
@@ -234,6 +256,7 @@ public class UsersControllerTests
     {
         // Arrange
         var user = new User { UserId = 5, Email = "delete@example.com" };
+        SetCurrentUser(5);
         _userServiceMock.Setup(x => x.GetUserByIdAsync(5))
             .ReturnsAsync(user);
         _userServiceMock.Setup(x => x.DeleteUserAsync(5))
@@ -251,6 +274,7 @@ public class UsersControllerTests
     public async Task DeleteUser_WhenUserNotFound_ShouldReturnNotFound()
     {
         // Arrange
+        SetCurrentUser(999);
         _userServiceMock.Setup(x => x.GetUserByIdAsync(999))
             .ReturnsAsync((User?)null);
 

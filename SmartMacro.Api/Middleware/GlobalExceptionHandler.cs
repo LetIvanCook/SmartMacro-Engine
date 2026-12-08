@@ -26,6 +26,9 @@ public class GlobalExceptionHandler : IExceptionHandler
             ArgumentException => (StatusCodes.Status400BadRequest, "Bad Request", exception.Message),
             NotFoundException => (StatusCodes.Status404NotFound, "Resource Not Found", exception.Message),
             UnauthorizedException => (StatusCodes.Status401Unauthorized, "Unauthorized", exception.Message),
+            // GetUserId() ở các controller ném exception này khi thiếu claim user id. Thông điệp cố định vì
+            // .NET cũng dùng exception này cho lỗi quyền truy cập file, và Message khi đó chứa đường dẫn.
+            UnauthorizedAccessException => (StatusCodes.Status401Unauthorized, "Unauthorized", "Người dùng chưa được xác thực đúng cách."),
             EmptyInventoryException => (StatusCodes.Status422UnprocessableEntity, "Unprocessable Entity", exception.Message),
             ConflictException => (StatusCodes.Status409Conflict, "Conflict", exception.Message),
             SolverUnavailableException => (StatusCodes.Status503ServiceUnavailable, "Service Unavailable", exception.Message),

@@ -80,4 +80,35 @@ public class ExceptionHandlerIntegrationTests : IClassFixture<CustomWebApplicati
         problemDetails.Title.Should().Be("Resource Not Found");
         problemDetails.Detail.Should().Be("Specific resource was not found");
     }
+
+    [Fact]
+    public async Task UnauthorizedAccessException_ReturnsHttp401WithFixedProblemDetails()
+    {
+        // Arrange: GetUserId() ở các controller ném UnauthorizedAccessException khi thiếu claim user id
+        var client = _factory.WithWebHostBuilder(builder =>
+        {
+            builder.Configure(app =>
+            {
+                app.UseExceptionHandler();
+                app.UseRouting();
+                app.UseEndpoints(endpoints =>
+                {
+                    endpoints.MapGet("/api/test-unauthorized-access-exception", (Func<IResult>)(() =>
+                        throw new UnauthorizedAccessException(@"Access to the path 'C:\secret\dp-keys' is denied.")));
+                });
+            });
+        }).CreateClient();
+
+        // Act
+        var response = await client.GetAsync("/api/test-unauthorized-access-exception");
+
+        // Assert: 401 ProblemDetails, thông điệp cố định (không lộ nội dung exception như đường dẫn file)
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        response.Content.Headers.ContentType?.MediaType.Should().BeOneOf("application/problem+json", "application/json");
+        var problemDetails = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        problemDetails.Should().NotBeNull();
+        problemDetails!.Status.Should().Be(401);
+        problemDetails.Title.Should().Be("Unauthorized");
+        problemDetails.Detail.Should().Be("Người dùng chưa được xác thực đúng cách.");
+    }
 }
