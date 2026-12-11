@@ -20,7 +20,7 @@ Chủ dự án phải hiểu và bảo vệ được từng quyết định, nê
 
 ## 3. Tài liệu trạng thái (đọc đầu task, cập nhật cuối task)
 
-- `docs/status/PROJECT_STATUS.md`: trạng thái hiện tại
+- `docs/status/PROJECT_STATUS.md`: trạng thái hiện tại, giữ ngắn (khoảng 1–2 trang). Bản cũ ở `docs/status/archive/` (không cần đọc trừ khi cần tra lịch sử)
 - `docs/status/HISTORY.md`: nhật ký thay đổi
 - `audit_report.md`: báo cáo khảo sát gần nhất
 - `docs/decisions/`: ADR (quyết định kiến trúc). Tạo thư mục nếu chưa có.
@@ -48,7 +48,7 @@ Chủ dự án phải hiểu và bảo vệ được từng quyết định, nê
 2. Viết **kế hoạch ngắn** (file sẽ đổi, cách làm, rủi ro) và **chờ chủ dự án xác nhận** trước khi sửa code.
 3. Thực hiện trên nhánh feature, theo từng bước nhỏ. Với logic nghiệp vụ, ưu tiên viết test trước (skill `tdd`).
 4. Chạy kiểm tra (mục 8) và báo kết quả thật.
-5. Cập nhật `PROJECT_STATUS.md`, `HISTORY.md`.
+5. Cập nhật `PROJECT_STATUS.md` bằng cách **sửa** các mục cho đúng hiện trạng (bảng tính năng, môi trường, backlog), không nối thêm đoạn "Cập nhật" dài; chi tiết của task ghi vào walkthrough và `HISTORY.md`.
 6. Commit, push, mở PR vào `develop` kèm tóm tắt: thay đổi gì, vì sao, cách kiểm tra lại.
 7. Dừng lại chờ chủ dự án duyệt. Không tự bắt đầu task kế tiếp.
 
