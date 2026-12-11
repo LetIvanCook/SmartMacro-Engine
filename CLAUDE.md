@@ -6,6 +6,14 @@ The working rules (Git flow, plan-then-confirm, secrets, required checks, sessio
 
 @AGENTS.md
 
+## Project skills
+
+Besides the general skills in `.agents/skills/` (`tdd`, `code-review`, `diagnosing-bugs`, ...), three skills encode this repo's own procedures. Use them whenever they apply:
+
+- `ef-migration`: any change to `Models/` or `SmartMacroDbContext.cs` (migration, checks, Azure SQL script).
+- `frontend-feature`: a new screen, panel or form in `SmartMacro.Web`.
+- `session-walkthrough`: the end-of-session report required by `AGENTS.md` §12, at the end of every session.
+
 ## Commands
 
 Run from the repo root unless noted.
