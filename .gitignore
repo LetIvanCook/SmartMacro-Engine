@@ -40,7 +40,13 @@ publish/
 postman/
 
 ## ── AI Assistants & Tools ────────────────────────────────────
-.agents/
+.agents/*
+!.agents/skills/
+.agents/skills/*
+# Skill riêng của dự án (được theo dõi); các skill tải về vẫn bị ignore
+!.agents/skills/ef-migration/
+!.agents/skills/session-walkthrough/
+!.agents/skills/frontend-feature/
 .claude/
 .claude-code-history/
 skills-lock.json
