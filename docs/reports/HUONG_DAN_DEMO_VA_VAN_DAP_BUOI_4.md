@@ -2,7 +2,7 @@
 
 > **Dành cho:** Sinh viên CNTT Năm 4 — Học phần Thực tập Chuyên ngành (Buổi 4/10)  
 > **Đề tài:** Xây dựng hệ thống quản lý dinh dưỡng và gợi ý khẩu phần ăn tối ưu từ nguyên liệu sẵn có (**SmartMacro Engine**)  
-> **Tài liệu PDF đính kèm:** `SmartMacro_Architectural_Report.pdf` (có sẵn ở thư mục gốc và `docs/reports/`)
+> **Tài liệu PDF đính kèm:** `SmartMacro_Architectural_Report.pdf` (trong `docs/reports/`)
 
 ---
 

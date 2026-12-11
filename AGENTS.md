@@ -22,7 +22,7 @@ Chủ dự án phải hiểu và bảo vệ được từng quyết định, nê
 
 - `docs/status/PROJECT_STATUS.md`: trạng thái hiện tại, giữ ngắn (khoảng 1–2 trang). Bản cũ ở `docs/status/archive/` (không cần đọc trừ khi cần tra lịch sử)
 - `docs/status/HISTORY.md`: nhật ký thay đổi
-- `audit_report.md`: báo cáo khảo sát gần nhất
+- `docs/audits/audit_report.md`: báo cáo khảo sát gần nhất
 - `docs/decisions/`: ADR (quyết định kiến trúc). Tạo thư mục nếu chưa có.
 
 ## 4. Quy tắc Git (agent được tự commit và push)

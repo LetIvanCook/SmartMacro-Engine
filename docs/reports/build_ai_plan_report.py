@@ -3,9 +3,8 @@ import subprocess
 import sys
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-REPO_ROOT = os.path.abspath(os.path.join(BASE_DIR, "..", ".."))
 HTML_PATH = os.path.join(BASE_DIR, "KE_HOACH_SU_DUNG_AI.html")
-PDF_PATH = os.path.join(REPO_ROOT, "KE_HOACH_SU_DUNG_AI_SMARTMACRO.pdf")
+PDF_PATH = os.path.join(BASE_DIR, "KE_HOACH_SU_DUNG_AI_SMARTMACRO.pdf")
 CDP_SCRIPT = os.path.join(BASE_DIR, "render_pdf_cdp.js")
 
 WORKFLOW_SVG = """
