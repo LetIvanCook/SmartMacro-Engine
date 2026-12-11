@@ -1204,9 +1204,7 @@ def main():
     print("================================================================")
 
     script_dir = os.path.dirname(os.path.abspath(__file__))
-    repo_root = os.path.abspath(os.path.join(script_dir, "..", ".."))
     report_pdf_path = os.path.join(script_dir, "SmartMacro_Architectural_Report.pdf")
-    root_pdf_path = os.path.join(repo_root, "SmartMacro_Architectural_Report.pdf")
 
     with tempfile.NamedTemporaryFile(mode="w", suffix=".html", delete=False, encoding="utf-8") as tmp_html:
         html_path = tmp_html.name
@@ -1261,11 +1259,9 @@ def main():
         os.remove(html_path)
 
     if success:
-        shutil.copy2(report_pdf_path, root_pdf_path)
         pdf_size = os.path.getsize(report_pdf_path)
         print(f"[3/3] PDF compilation SUCCEEDED!")
         print(f" -> Report path: {report_pdf_path}")
-        print(f" -> Copied to root: {root_pdf_path}")
         print(f" -> Size: {pdf_size:,} bytes ({pdf_size / 1024:.1f} KB)")
     else:
         print(f"[ERROR] PDF generation failed or timed out. Output: {result.stdout} / {result.stderr}")
